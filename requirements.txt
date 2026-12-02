@@ -1,3 +1,4 @@
 reachy-mini
 google-genai
 python-dotenv
+pyserial
