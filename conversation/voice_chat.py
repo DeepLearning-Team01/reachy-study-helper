@@ -1,7 +1,7 @@
 import time
 from conversation.mic import record_until_enter
 from conversation.chat import reply_to_voice
-from conversation.tts import text_to_speech, play_wav
+from conversation.tts import speak
 
 # 질문 1개를 듣고 음성으로 답함
 def talk_once():
@@ -12,9 +12,8 @@ def talk_once():
     print(f"딥러닝메이트: {answer}  ({time.time() - start:.1f}초)")
 
     start = time.time()
-    data = text_to_speech(answer)
-    print(f"음성 생성: {time.time() - start:.1f}초")
-    play_wav(data)
+    speak(answer)
+    print(f"말하기 끝: {time.time() - start:.1f}초")
 
 # 이 파일만 따로 실행했을 때 대화를 계속 이어 가는 부분
 if __name__ == "__main__":

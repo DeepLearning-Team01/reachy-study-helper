@@ -4,3 +4,4 @@ python-dotenv
 opencv-python
 sounddevice
 soundfile
+pyttsx3

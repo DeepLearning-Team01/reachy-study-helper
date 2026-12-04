@@ -21,8 +21,8 @@ def ask_llm(question, image=None):
             response = client.models.generate_content(model=MODEL, contents=contents)
             return response.text
         except errors.APIError as e:
-            if e.code == 504:  # 서버가 제한 시간 안에 처리하지 못함
-                print("Gemini 응답이 15초를 넘었습니다. 예비 모델로 전환합니다.")
+            if e.code in (429, 504):  # 오늘 무료 횟수를 다 썼거나, 서버가 제한 시간 안에 처리하지 못함
+                print(f"메인 모델을 쓸 수 없습니다({e.code}). 예비 모델로 전환합니다.")
                 break
             if e.code != 503:
                 raise
