@@ -1,9 +1,9 @@
-import sounddevice as sd  # 마이크 녹음·스피커 재생
+import sounddevice as sd
 import numpy as np
 
-SAMPLE_RATE = 16000  # 1초에 소리를 16000번 측정 (음성 인식에 흔히 쓰는 값임)
+SAMPLE_RATE = 16000  # 1초에 소리를 16000번 측정 (음성 인식에 흔히 쓰는 값)
 
-# 엔터를 누를 때까지 녹음해서 소리 데이터(숫자 배열)로 돌려줌
+# 엔터를 다시 한 번 누를 때까지 녹음해서 소리 데이터(숫자 배열)로 돌려줌
 def record_until_enter():
     chunks = []  # 녹음된 소리 조각을 모아 두는 목록
 
