@@ -1,22 +1,20 @@
-import io
-import wave
+import io  # 파일을 디스크에 저장하지 않고 메모리에서 다룸
+import soundfile as sf  # 소리를 압축 파일 형식으로 저장
 from google.genai import types
 from llm import ask_llm
 from conversation.mic import record, SAMPLE_RATE
 
-# 녹음한 소리 데이터를 WAV 파일 데이터로 바꿈
-def to_wav(audio):
+# 녹음한 소리 데이터를 OGG(Opus) 압축 파일 데이터로 바꿈 (WAV보다 약 9배 작음)
+def to_ogg(audio):
     buffer = io.BytesIO()
-    with wave.open(buffer, "wb") as f:
-        f.setnchannels(1)  # 모노(채널 1개)
-        f.setsampwidth(2)  # int16 = 소리 한 칸에 2바이트
-        f.setframerate(SAMPLE_RATE)  # 1초에 16000번
-        f.writeframes(audio.tobytes())
+    sf.write(buffer, audio, SAMPLE_RATE, format="OGG", subtype="OPUS")
     return buffer.getvalue()
 
 # 녹음한 소리를 Gemini로 받아 적어 글자로 돌려줌
 def speech_to_text(audio):
-    sound = types.Part.from_bytes(data=to_wav(audio), mime_type="audio/wav")
+    data = to_ogg(audio)
+    print(f"보내는 음성 크기: {len(data) // 1000} KB")
+    sound = types.Part.from_bytes(data=data, mime_type="audio/ogg")
     return ask_llm("이 음성을 한국어로 그대로 받아 적어 줘. 받아 적은 문장만 출력해.", sound)
 
 # 이 파일만 따로 실행했을 때 음성 인식이 잘 되는지 확인하는 부분

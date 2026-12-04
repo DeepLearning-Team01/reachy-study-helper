@@ -1,32 +1,44 @@
 import os
+import time  # 잠깐 쉬기(sleep)용
+import httpx2  # Gemini SDK가 인터넷 요청에 쓰는 도구 (시간 초과 에러 확인용)
 from dotenv import load_dotenv
 from google import genai
-import time  # sleep
-from google.genai import errors  # Gemini 에러 종류 리스트
+from google.genai import errors  # Gemini 에러 종류 모음
 
 load_dotenv()  # .env 파일을 읽어 옴
-client = genai.Client(api_key=os.getenv("LLM_API_KEY"))  # Gemini 로그인
+client = genai.Client(api_key=os.getenv("LLM_API_KEY"), http_options={"timeout": 15000})  # 15초 안에 답이 없으면 끊음
 MODEL = os.getenv("LLM_MODEL")  # gemini-3.6-flash (팀원 모두 모델 통일)
-FALLBACK_MODEL = "gemini-3.5-flash-lite"  # 3.6이 계속 막힐 때 쓰는 예비 모델
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]  # 메인 모델이 안 될 때 차례로 쓰는 예비 모델들
 
-def ask_llm(question, image=None): # 질문 보내면 Gemini의 답 돌려줌. 사진은 선택사항 (필수 X)
+# 질문을 보내면 Gemini의 답을 돌려줌. 사진·음성은 선택 사항
+def ask_llm(question, image=None):
     contents = [question]
     if image is not None:
         contents.append(image)
-        
-    for attempt in range(3):  # 3.6 모델로 최대 3번 시도
+
+    for attempt in range(3):  # 메인 모델로 최대 3번 시도
         try:
             response = client.models.generate_content(model=MODEL, contents=contents)
-            return response.text  # 성공하면 바로 답 돌려주고 끝
+            return response.text
         except errors.APIError as e:
-            if e.code != 503: #503이 아닌 에러(키 오류 등)는 바로 에러
+            if e.code == 504:  # 서버가 제한 시간 안에 처리하지 못함
+                print("Gemini 응답이 15초를 넘었습니다. 예비 모델로 전환합니다.")
+                break
+            if e.code != 503:
                 raise
-            print(f"Gemini 혼잡(503). 다시시도 ({attempt + 1}/3)")
-            if attempt < 2: # 마지막 시도 뒤엔 안 쉬고 바로 예비 모델로
+            print(f"Gemini 혼잡(503). 다시 시도 ({attempt + 1}/3)")
+            if attempt < 2:
                 time.sleep(3)
-                
-    # 3번 다 503일시 → 예비 모델로 1번 더
-    print(f"메인 모델이 계속 혼잡해서 예비 모델({FALLBACK_MODEL})로 질문 수행")
-    response = client.models.generate_content(model=FALLBACK_MODEL, contents=contents)
-    return response.text
-        
+        except httpx2.TimeoutException:
+            print("Gemini 응답이 15초를 넘었습니다. 예비 모델로 전환합니다.")
+            break
+
+    # 메인 모델이 실패하면 예비 모델을 순서대로 시도
+    for model in FALLBACK_MODELS:
+        try:
+            print(f"예비 모델({model})로 질문을 수행합니다.")
+            response = client.models.generate_content(model=model, contents=contents)
+            return response.text
+        except (errors.APIError, httpx2.TimeoutException) as e:
+            print(f"{model} 실패: {str(e)[:60]}")
+    raise RuntimeError("모든 Gemini 모델이 응답하지 않았습니다.")
