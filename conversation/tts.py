@@ -1,5 +1,8 @@
 import io
 import os
+import queue
+import re
+import threading
 import time
 import wave
 import numpy as np
@@ -64,13 +67,42 @@ def speak_offline(text):
     engine.runAndWait()
     engine.stop()
 
-# 글자를 소리로 읽어 줌. Gemini 목소리가 모두 실패하면 Windows 목소리로 읽음
+# 글자를 마침표·물음표·느낌표 기준으로 문장별로 나눔
+def split_sentences(text):
+    parts = re.split(r"(?<=[.?!])\s+", text.strip())
+    return [part for part in parts if part]
+
+# 문장마다 음성을 만들어 대기열에 넣고, 만들어진 순서대로 재생함
 def speak(text):
-    try:
-        play_wav(text_to_speech(text))
-    except Exception as e:
-        print(f"Gemini 음성 생성에 실패해 Windows 목소리로 읽습니다. ({str(e)[:60]})")
-        speak_offline(text)
+    sentences = split_sentences(text)
+    audio_queue = queue.Queue()  # 만들어진 음성이 쌓이는 곳
+
+    # 뒤에서 문장마다 음성을 만들어 대기열에 넣음. 끝나면 None을, 실패하면 오류를 넣음
+    def make_all():
+        for sentence in sentences:
+            try:
+                audio_queue.put(text_to_speech(sentence))
+            except Exception as e:
+                audio_queue.put(e)
+                return
+        audio_queue.put(None)
+
+    threading.Thread(target=make_all, daemon=True).start()
+
+    start = time.time()
+    played = 0  # 재생을 마친 문장 수
+    while True:
+        item = audio_queue.get()  # 다음 음성이 만들어질 때까지 기다림
+        if item is None:
+            break
+        if isinstance(item, Exception):  # 실패하면 남은 문장을 Windows 목소리로 읽음
+            print(f"Gemini 음성 생성에 실패해 Windows 목소리로 읽습니다. ({str(item)[:60]})")
+            speak_offline(" ".join(sentences[played:]))
+            break
+        if played == 0:
+            print(f"소리 시작까지: {time.time() - start:.1f}초")
+        play_wav(item)
+        played += 1
 
 
 
