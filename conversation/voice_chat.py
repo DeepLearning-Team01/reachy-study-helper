@@ -8,14 +8,20 @@ def talk_once():
     audio = record_until_enter()
 
     start = time.time()
-    answer = reply_to_voice(audio)
+    heard, answer = reply_to_voice(audio)
+    if heard:
+        print(f"나: {heard}")
     print(f"딥러닝메이트: {answer}  ({time.time() - start:.1f}초)")
 
     start = time.time()
     speak(answer)
     print(f"말하기 끝: {time.time() - start:.1f}초")
 
-# 이 파일만 따로 실행했을 때 대화를 계속 이어 가는 부분
+
+
+
+
+# [단독 실행 테스트] 이 파일만 실행할 때 동작 확인
 if __name__ == "__main__":
     while True:  # Ctrl+C를 누를 때까지 반복
         input("엔터를 누르면 녹음을 시작합니다. (종료: Ctrl+C)")

@@ -10,10 +10,18 @@ def reply(text):
     return ask_llm(ROLE + "\n\n사용자: " + text)
 
 # 녹음을 Gemini에 보내 듣고 바로 답하게 함 (받아 적기와 답 만들기를 한 번에 처리)
-def reply_to_voice(audio):
+def reply_to_voice(audio):  # 들은 문장과 답을 한 번의 호출로 받음
     sound = types.Part.from_bytes(data=to_ogg(audio), mime_type="audio/ogg")
-    return ask_llm(ROLE + "\n\n사용자가 음성으로 질문했어. 듣고 바로 답해.", sound)
+    text = ask_llm(ROLE + "\n\n사용자가 음성으로 질문했어. 첫 줄에는 들은 질문을 그대로 적고, 둘째 줄부터 답해.", sound)
+    heard, _, answer = text.partition("\n")  # 첫 줄과 나머지로 나눔
+    if not answer.strip():  # 형식이 다르면 전체를 답으로 사용
+        return "", text
+    return heard.strip(), answer.strip()
 
-# 이 파일만 따로 실행했을 때 답변이 잘 나오는지 확인하는 부분
+
+
+
+
+# [단독 실행 테스트] 이 파일만 실행할 때 동작 확인
 if __name__ == "__main__":
     print(reply("오늘 딥러닝 공부 도와줘"))

@@ -10,7 +10,7 @@ def look_and_answer(question):
     return ask_llm(question, image)
 
 
-# 이 파일만 따로 실행했을 때 기능 잘 되는지 확인하는 역할 (main.py에서 실제로 불러 쓸 땐 실행 안 됨)
+# [단독 실행 테스트] 이 파일만 실행할 때 동작 확인
 if __name__ == "__main__":
     answer = look_and_answer("사진에 뭐가 보이는지 한두 문장으로 짧게 말해 줘.")
     print(answer)

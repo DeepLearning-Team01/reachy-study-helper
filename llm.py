@@ -7,8 +7,8 @@ from google.genai import errors  # Gemini 에러 종류 모음
 
 load_dotenv()  # .env 파일을 읽어 옴
 client = genai.Client(api_key=os.getenv("LLM_API_KEY"), http_options={"timeout": 15000})  # 15초 안에 답이 없으면 끊음
-MODEL = os.getenv("LLM_MODEL")  # gemini-3.6-flash (팀원 모두 모델 통일)
-FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]  # 메인 모델이 안 될 때 차례로 쓰는 예비 모델들
+MODEL = os.getenv("LLM_MODEL")  # .env에 적힌 모델 (현재 gemini-3.5-flash-lite)
+FALLBACK_MODELS = [m for m in ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"] if m != MODEL]  # 메인과 다른 모델만 예비로 사용
 
 # 질문을 보내면 Gemini의 답을 돌려줌. 사진·음성은 선택 사항
 def ask_llm(question, image=None):

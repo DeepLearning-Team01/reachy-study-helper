@@ -2,7 +2,7 @@ import io  # 파일을 디스크에 저장하지 않고 메모리에서 다룸
 import soundfile as sf  # 소리를 압축 파일 형식으로 저장
 from google.genai import types
 from llm import ask_llm
-from conversation.mic import record, SAMPLE_RATE
+from conversation.mic import record_until_enter, SAMPLE_RATE
 
 # 녹음한 소리 데이터를 OGG(Opus) 압축 파일 데이터로 바꿈 (WAV보다 약 9배 작음)
 def to_ogg(audio):
@@ -17,7 +17,11 @@ def speech_to_text(audio):
     sound = types.Part.from_bytes(data=data, mime_type="audio/ogg")
     return ask_llm("이 음성을 한국어로 그대로 받아 적어 줘. 받아 적은 문장만 출력해.", sound)
 
-# 이 파일만 따로 실행했을 때 음성 인식이 잘 되는지 확인하는 부분
+
+
+
+
+# [단독 실행 테스트] 이 파일만 실행할 때 동작 확인
 if __name__ == "__main__":
-    audio = record(5)
+    audio = record_until_enter()
     print("인식된 문장:", speech_to_text(audio))

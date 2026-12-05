@@ -1,20 +1,20 @@
 import io
 import os
-import time  # 잠깐 쉬기(sleep)용
+import timer
 import wave
 import numpy as np
-import pyttsx3  # Windows 기본 음성으로 읽어 주는 도구 (인터넷 불필요)
+import pyttsx3 # 예비 윈도우용
 import sounddevice as sd
 from dotenv import load_dotenv
 from google import genai
-from google.genai import errors  # Gemini 에러 종류 모음
+from google.genai import errors
 
 load_dotenv()  # .env 파일을 읽어 옴
 # 음성 설정은 v1beta 주소에서만 지원되어 TTS용 연결을 따로 만듦
 client = genai.Client(api_key=os.getenv("LLM_API_KEY"), http_options={"api_version": "v1beta"})
 
-TTS_MODEL = "gemini-3.8-flash-tts"
-FALLBACK_TTS_MODEL = "gemini-3.8-flash-lite-tts"  # 3.8 Flash TTS가 안 될 때 쓰는 예비 모델
+TTS_MODEL = "gemini-3.8-flash-lite-tts"
+FALLBACK_TTS_MODEL = "gemini-3.8-flash-tts"
 
 # 지정한 모델로 음성을 만들어 WAV 소리 데이터로 돌려줌
 def make_speech(model, text):
@@ -72,6 +72,10 @@ def speak(text):
         print(f"Gemini 음성 생성에 실패해 Windows 목소리로 읽습니다. ({str(e)[:60]})")
         speak_offline(text)
 
-# 이 파일만 따로 실행했을 때 소리가 잘 나오는지 확인하는 부분
+
+
+
+
+# [단독 실행 테스트] 이 파일만 실행할 때 동작 확인
 if __name__ == "__main__":
     speak_offline("안녕하세요, 저는 딥러닝메이트입니다.")
