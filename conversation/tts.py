@@ -1,6 +1,6 @@
 import io
 import os
-import timer
+import time
 import wave
 import numpy as np
 import pyttsx3 # 예비 윈도우용
