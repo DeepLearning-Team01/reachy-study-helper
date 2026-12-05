@@ -1,5 +1,6 @@
 """감정 표현 (담당: 지학). 사용: from emotion import express; express("happy")
 
+기본은 공식 감정 라이브러리 동작(LIBRARY), 못 받았을 때만 아래 키프레임(EMOTIONS)을 씀.
 키프레임 = (head_roll, head_pitch, head_yaw, 왼쪽안테나, 오른쪽안테나, 몸통yaw, 걸리는시간초)
 각도는 모두 degree. 동작이 이상하면 이 표의 숫자만 고치면 됨.
 """
@@ -34,9 +35,37 @@ EMOTIONS = {
 }
 
 
-def express(emotion, robot=None):
-    """감정 이름을 받아 동작 실행. 모르는 이름이면 neutral. 끝나면 가만히 서 있는 자세로 복귀."""
+# 우리 감정 이름 → 공식 라이브러리(pollen-robotics/reachy-mini-emotions-library) 동작 이름.
+# 대화 중에 쓰려고 짧은 것(2~6초)만 골랐음. 바꾸고 싶으면 lib.list_moves()로 이름 확인.
+LIBRARY = {
+    "happy": "cheerful1", "sad": "downcast1", "surprised": "surprised1", "curious": "inquiring3",
+    "thinking": "thoughtful1", "agree": "understanding2", "disagree": "no1", "excited": "enthusiastic1",
+}
+_lib = False  # False = 아직 안 불러봄, None = 불러오기 실패
+
+
+def _library():
+    global _lib
+    if _lib is False:
+        try:  # 처음 한 번은 인터넷으로 내려받음(8.5MB). 실패하면 아래 키프레임으로 대신 동작
+            from reachy_mini.motion.recorded_move import DEFAULT_EMOTIONS_DATASET, RecordedMoves
+            _lib = RecordedMoves(DEFAULT_EMOTIONS_DATASET)
+        except Exception as e:
+            print(f"[emotion] 공식 라이브러리 못 불러옴, 직접 만든 동작 사용: {e}")
+            _lib = None
+    return _lib
+
+
+def express(emotion, robot=None, sound=False):
+    """감정 이름을 받아 동작 실행. 모르는 이름이면 neutral. 끝나면 가만히 서 있는 자세로 복귀.
+
+    공식 라이브러리 동작을 우선 쓰고, 없으면 아래 키프레임 표를 씀. sound=True면 동작 소리도 재생.
+    """
     robot = robot or get_robot()
+    lib = _library() if emotion in LIBRARY else None
+    if lib is not None and LIBRARY[emotion] in lib.list_moves():
+        robot.play_move(lib.get(LIBRARY[emotion]), initial_goto_duration=0.5, sound=sound)
+        emotion = "neutral"  # 동작이 끝난 자세에서 기본 자세로 부드럽게 복귀
     for roll, pitch, yaw, ant_l, ant_r, body, dur in EMOTIONS.get(emotion, EMOTIONS["neutral"]):
         robot.goto_target(
             head=create_head_pose(roll=roll, pitch=pitch, yaw=yaw),
@@ -48,13 +77,23 @@ def express(emotion, robot=None):
 
 def pick_emotion(text):
     """대화 내용 → 감정 이름 (Gemini가 고름). 실패하면 neutral."""
-    from llm import ask_llm  # 늦게 불러서 키 없이도 express만은 쓸 수 있게
-
-    prompt = (f"다음 말에 어울리는 로봇 감정을 아래 목록에서 정확히 한 단어만 골라 답해. 목록: "
-              f"{', '.join(EMOTIONS)}\n말: {text}")
+    # few-shot: 예시를 같이 보여 주면 비슷한 감정(curious/thinking 등)을 덜 헷갈림 (강의 chap16 p.22)
+    prompt = (f"로봇이 사용자의 말에 어떤 감정으로 반응할지 목록에서 정확히 한 단어만 골라 답해. 목록: {', '.join(EMOTIONS)}\n\n"
+              "말: 퀴즈 정답이야! 잘했어\n감정: happy\n"
+              "말: 틀렸어, 다시 해봐\n감정: disagree\n"
+              "말: 시험을 망쳐서 너무 우울해\n감정: sad\n"
+              "말: 이게 뭐야? 처음 보는데\n감정: curious\n"
+              "말: 음... 이 문제 어떻게 풀지?\n감정: thinking\n"
+              "말: 맞아, 그렇게 하면 돼\n감정: agree\n"
+              "말: 대박 나 A+ 받았어!!\n감정: excited\n"
+              "말: 헉, 진짜야?\n감정: surprised\n"
+              "말: 오늘 학식 메뉴가 뭐야\n감정: neutral\n"
+              f"말: {text}\n감정:")
     try:
+        from llm import ask_llm  # 키가 없거나 불러오기 실패해도 로봇은 계속 동작해야 해서 try 안에서 불러옴
+
         word = ask_llm(prompt).strip().lower()
-    except Exception:  # API 오류여도 로봇은 계속 동작해야 함
+    except Exception:
         return "neutral"
     return word if word in EMOTIONS else "neutral"
 
