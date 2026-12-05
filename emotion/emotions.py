@@ -77,17 +77,17 @@ def express(emotion, robot=None, sound=False):
 
 def pick_emotion(text):
     """대화 내용 → 감정 이름 (Gemini가 고름). 실패하면 neutral."""
-    # few-shot: 예시를 같이 보여 주면 비슷한 감정(curious/thinking 등)을 덜 헷갈림 (강의 chap16 p.22)
+    # few-shot: 예시를 같이 보여 주면 비슷한 감정(curious/thinking 등)을 덜 헷갈림
     prompt = (f"로봇이 사용자의 말에 어떤 감정으로 반응할지 목록에서 정확히 한 단어만 골라 답해. 목록: {', '.join(EMOTIONS)}\n\n"
-              "말: 퀴즈 정답이야! 잘했어\n감정: happy\n"
-              "말: 틀렸어, 다시 해봐\n감정: disagree\n"
-              "말: 시험을 망쳐서 너무 우울해\n감정: sad\n"
+              "말: 맞아! 잘했어\n감정: happy\n"
+              "말: 틀렸어, 강의 자료 다시 봐 봐\n감정: disagree\n"
+              "말: 내일 시험이라 너무 우울해\n감정: sad\n"
               "말: 이게 뭐야? 처음 보는데\n감정: curious\n"
-              "말: 음... 이 문제 어떻게 풀지?\n감정: thinking\n"
-              "말: 맞아, 그렇게 하면 돼\n감정: agree\n"
+              "말: 음... 이 내용이 어느 자료에 있었지?\n감정: thinking\n"
+              "말: 맞아\n감정: agree\n"
               "말: 대박 나 A+ 받았어!!\n감정: excited\n"
-              "말: 헉, 진짜야?\n감정: surprised\n"
-              "말: 오늘 학식 메뉴가 뭐야\n감정: neutral\n"
+              "말: 헉, 정말?\n감정: surprised\n"
+              "말: 시험 날짜가 언제야?\n감정: neutral\n"
               f"말: {text}\n감정:")
     try:
         from llm import ask_llm  # 키가 없거나 불러오기 실패해도 로봇은 계속 동작해야 해서 try 안에서 불러옴
