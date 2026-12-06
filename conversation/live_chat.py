@@ -23,7 +23,7 @@ CONFIG = {
     "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}}},
     "input_audio_transcription": {},  # 내가 한 말을 글자로도 받음
     "output_audio_transcription": {},  # 모델이 한 말을 글자로도 받음
-    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 도구를 부르더라도 대답은 멈추지 마.",
+    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 도구를 부르더라도 대답은 멈추지 마. 사용자가 무언가를 보여 주며 물어보거나 문제를 풀어 달라고 하면 look 도구를 불러.",
     "tools": [
         {
             "function_declarations": [
@@ -35,7 +35,17 @@ CONFIG = {
                         "properties": {"name": {"type": "STRING", "enum": EMOTION_NAMES}},
                         "required": ["name"],
                     },
-                }
+                },
+                {
+                    "name": "look",
+                    "description": "노트북 카메라로 사진 한 장을 찍어 눈앞의 물건이나 문제를 보고 답한다.",
+                    "behavior": "BLOCKING",
+                    "parameters": {
+                        "type": "OBJECT",
+                        "properties": {"question": {"type": "STRING", "description": "사진에 대해 물어볼 질문"}},
+                        "required": ["question"],
+                    },
+                },
             ]
         }
     ],
@@ -83,6 +93,7 @@ async def push_to_talk(session):
         state["listening"] = False
         await session.send_realtime_input(activity_end=types.ActivityEnd())
 
+
 # 엔터를 누르면 듣기를 시작함 (once 방식)
 async def enter_to_listen():
     while True:
@@ -94,6 +105,7 @@ async def enter_to_listen():
             await asyncio.sleep(0.2)  # 듣기가 끝날 때까지 기다림
         while state["talking"] or time.time() < state["mute_until"]:
             await asyncio.sleep(0.2)  # 로봇의 답이 끝날 때까지 기다림
+
 
 # 모델이 부른 감정 동작을 실행함
 async def run_emotion(session, call):
@@ -108,7 +120,23 @@ async def run_emotion(session, call):
         await asyncio.to_thread(express, name)
     except Exception as e:
         print(f"(감정 동작 실패: {str(e)[:80]})")
-        
+
+
+# 모델이 부른 사진 도구를 실행하고 결과를 모델에 돌려줌
+async def run_look(session, call):
+    question = (call.args or {}).get("question", "이게 뭐야?")
+    print("(사진을 찍고 있습니다.)")
+    try:
+        from vision.look import look_and_answer
+
+        answer = await asyncio.to_thread(look_and_answer, question)
+    except Exception as e:
+        answer = "사진을 보지 못했어요."
+        print(f"(사진 인식 실패: {str(e)[:80]})")
+    await session.send_tool_response(
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": answer})]
+    )
+
 
 # 모델이 보내 주는 소리와 글자를 받아 재생하고 출력함
 async def receive(session):
@@ -117,7 +145,10 @@ async def receive(session):
             async for response in session.receive():
                 if response.tool_call:
                     for call in response.tool_call.function_calls:
-                        asyncio.create_task(run_emotion(session, call))
+                        if call.name == "look":
+                            asyncio.create_task(run_look(session, call))
+                        else:
+                            asyncio.create_task(run_emotion(session, call))
                 content = response.server_content
                 if content is None:
                     continue
