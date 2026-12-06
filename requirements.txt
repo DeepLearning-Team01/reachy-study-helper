@@ -2,3 +2,7 @@ reachy-mini
 google-genai
 python-dotenv
 pyserial
+opencv-python
+sounddevice
+soundfile
+pyttsx3

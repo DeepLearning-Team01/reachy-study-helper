@@ -248,3 +248,7 @@ recordings/
 .vscode/
 .idea/
 .DS_Store
+
+# 기타
+check_all_speed.py
+check_tts_speed.py
