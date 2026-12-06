@@ -16,12 +16,29 @@ OUT_RATE = 24000  # 모델이 보내 주는 소리의 초당 측정 횟수
 CHUNK = 1024  # 한 번에 보내는 소리 조각 크기
 LISTEN_LIMIT = 15  # once 방식에서 엔터 후 듣기를 유지하는 최대 시간(초)
 
+EMOTION_NAMES = ["neutral", "happy", "sad", "surprised", "curious", "thinking", "agree", "disagree", "excited"]  # 로봇이 할 수 있는 감정 동작
+
 CONFIG = {
     "response_modalities": ["AUDIO"],  # 답을 소리로 받음
     "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}}},
     "input_audio_transcription": {},  # 내가 한 말을 글자로도 받음
     "output_audio_transcription": {},  # 모델이 한 말을 글자로도 받음
-    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해.",
+    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 도구를 부르더라도 대답은 멈추지 마.",
+    "tools": [
+        {
+            "function_declarations": [
+                {
+                    "name": "play_emotion",
+                    "description": "로봇이 감정 동작을 한다. neutral 평온, happy 기쁨, sad 슬픔, surprised 놀람, curious 궁금함, thinking 생각 중, agree 동의(끄덕임), disagree 반대(고개 젓기), excited 신남. 감정이 뚜렷할 때만 부른다.",
+                    "parameters": {
+                        "type": "OBJECT",
+                        "properties": {"name": {"type": "STRING", "enum": EMOTION_NAMES}},
+                        "required": ["name"],
+                    },
+                }
+            ]
+        }
+    ],
 }
 
 # .env의 VOICE_TURN: button은 엔터로 말 시작·끝, once는 엔터로 말 시작(끝은 자동), 없으면 항상 자동
@@ -78,12 +95,29 @@ async def enter_to_listen():
         while state["talking"] or time.time() < state["mute_until"]:
             await asyncio.sleep(0.2)  # 로봇의 답이 끝날 때까지 기다림
 
+# 모델이 부른 감정 동작을 실행함
+async def run_emotion(session, call):
+    name = (call.args or {}).get("name", "neutral")
+    print(f"(감정 동작: {name})")
+    await session.send_tool_response(
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": "ok"})]
+    )  # 동작 결과를 기다리지 않고 먼저 모델에 알려 대화가 멈추지 않게 함
+    try:
+        from emotion import express  # 시뮬레이터가 꺼져 있으면 이 줄 이후에서 오류가 날 수 있음
+
+        await asyncio.to_thread(express, name)
+    except Exception as e:
+        print(f"(감정 동작 실패: {str(e)[:80]})")
+        
 
 # 모델이 보내 주는 소리와 글자를 받아 재생하고 출력함
 async def receive(session):
     with sd.RawOutputStream(samplerate=OUT_RATE, channels=1, dtype="int16") as speaker:
         while True:
             async for response in session.receive():
+                if response.tool_call:
+                    for call in response.tool_call.function_calls:
+                        asyncio.create_task(run_emotion(session, call))
                 content = response.server_content
                 if content is None:
                     continue
@@ -91,7 +125,7 @@ async def receive(session):
                     print("(끼어들기)")
                 if content.input_transcription and content.input_transcription.text:
                     print("나:", content.input_transcription.text)
-                if content.output_transcription and content.output_transcription.text:
+                if content.output_transcription and content.output_transcription.text and "<no speech>" not in content.output_transcription.text:
                     if not state["talking"]:
                         print("딥러닝메이트: ", end="")
                         state["talking"] = True
