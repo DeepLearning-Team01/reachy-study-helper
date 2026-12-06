@@ -66,7 +66,6 @@ async def push_to_talk(session):
         state["listening"] = False
         await session.send_realtime_input(activity_end=types.ActivityEnd())
 
-
 # 엔터를 누르면 듣기를 시작함 (once 방식)
 async def enter_to_listen():
     while True:
@@ -74,6 +73,10 @@ async def enter_to_listen():
         state["listening"] = True
         state["listen_start"] = time.time()
         print("듣고 있습니다. 말씀하세요.")
+        while state["listening"]:
+            await asyncio.sleep(0.2)  # 듣기가 끝날 때까지 기다림
+        while state["talking"] or time.time() < state["mute_until"]:
+            await asyncio.sleep(0.2)  # 로봇의 답이 끝날 때까지 기다림
 
 
 # 모델이 보내 주는 소리와 글자를 받아 재생하고 출력함
