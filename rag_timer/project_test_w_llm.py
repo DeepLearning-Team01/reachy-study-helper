@@ -22,6 +22,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
 from langchain_core.messages import ToolMessage
 
+# for gemini api model
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 # fro reachy mini
 from reachy_mini import ReachyMini
@@ -32,7 +34,7 @@ load_dotenv(dotenv_path="./.env")
 # import features
 from tools.tool_rag import tool_rag
 from tools.tool_timer import tool_check_pomodoro_status, tool_start_pomodoro, tool_stop_pomodoro, pomodoro_manager
-
+from tools.tool_emition import ReachyMotionController
 
 WSL2_OLLAMA_BASE_URL = os.getenv("WSL2_OLLAMA_BASE_URL")
 WSL2_OLLAMA_MODEL_NAME = os.getenv("WSL2_OLLAMA_MODEL_NAME")
@@ -50,14 +52,31 @@ STT_TYPE =  os.getenv("FAST_WHISPER_MODEL_TYPE")
 TTS_VOICE_STYLE = os.getenv("TTS_VOICE_STYLE")
 # get configuration end
 
-# llm model prepare
-print("LLM MODEL SETTING .... start")
-llm_model = ChatOllama(
-    model=WSL2_OLLAMA_MODEL_NAME,
-    base_url= WSL2_OLLAMA_BASE_URL,
-    temperature= 0
-)
-print("LLM MODEL SETTING .... end")
+# for gemini api
+GEMINI_MODEL_NAME = os.getenv("GEMINI_MODEL_NAME")
+
+
+llm_mode = os.getenv("USE_GEMINI")
+
+print("IS LLM USE GEMINI API >>>", llm_mode)
+if(llm_mode == "true"):
+    print("LLM MODEL SETTING .... start - GEMINI API START")
+    llm_model = ChatGoogleGenerativeAI(      
+        model=GEMINI_MODEL_NAME,
+        temperature=0
+    )
+    print("LLM MODEL SETTING .... start - GEMINI API END")
+else:
+    # llm model prepare
+    print("LLM MODEL SETTING .... start - LOCAL MODEL")
+    llm_model = ChatOllama(
+        model=WSL2_OLLAMA_MODEL_NAME,
+        base_url= WSL2_OLLAMA_BASE_URL,
+        temperature= 0
+    )
+    print("LLM MODEL SETTING .... end - LOCAL MODEL")
+
+
 
 # STT setting
 print("STT MODEL SETTING ....")
@@ -158,7 +177,28 @@ def transcribe(audio_data: np.ndarray) -> str:
     # STT 문장 반환
     return text
 
+## gemini 응답을 바꿔주기 위함
+def extract_text_content(content) -> str:
+    """LangChain 응답(str 또는 Gemini의 list 블록)에서 순수 텍스트만 추출"""
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        texts = []
+        for item in content:
+            if isinstance(item, dict) and "text" in item:
+                texts.append(item["text"])
+            elif isinstance(item, str):
+                texts.append(item)
+        return "".join(texts).strip()
+    return str(content).strip()
+
+
 def speak(text: str):
+    if llm_mode == "true":
+        text = extract_text_content(text)
+        if not text:
+            return
+
     # 입력된 텍스트를, F1 스타일 (여성화자1인듯)과 한국어로 합성해
     # 오디오 파형 배열 wav_array
     # 음성길이 정보 duration 
@@ -308,8 +348,18 @@ print(f"tools_by_name >>> ", tools_by_name)
 
 llm_with_tools = llm_model.bind_tools(tools)
 
+TOOL_EMOTION_MAP = {
+    "tool_vision": "looking",
+    "tool_rag": "searching",
+    "tool_start_pomodoro": "happy",
+    "tool_stop_pomodoro": "idle",
+    "tool_check_pomodoro_status": "thinking",
+    "tool_test": "happy",
+}
 
-def run_model_with_tools(query: str, max_steps: int = 5) -> str:
+
+
+def run_model_with_tools(query: str, motion_controller: ReachyMotionController, max_steps: int = 5) -> str:
 
     #  SystemMessage(content = 
     #                     "너는 친절하고 호기심 많은 데스크톱 로봇 '리치미니'야 \n"
@@ -331,15 +381,23 @@ def run_model_with_tools(query: str, max_steps: int = 5) -> str:
 
 
     for step in range(max_steps):
+        motion_controller.set_state("thinking")
         ai_msg = llm_with_tools.invoke(messages)
         messages.append(ai_msg)
         if not ai_msg.tool_calls:
-            return ai_msg.content
+            if llm_mode == "true":
+                return extract_text_content(ai_msg.content)
+            else:
+                return ai_msg.content
 
         for tool_call in ai_msg.tool_calls:
             tool_name = tool_call["name"]
             tool_args = tool_call["args"]
             tool_call_id = tool_call["id"]
+
+            # 감정추가
+            emotion = TOOL_EMOTION_MAP.get(tool_name, "thinking")
+            motion_controller.set_state(emotion)
 
             print(f"[Step {step + 1}] 도구 호출 -> {tool_name}({tool_args})")
 
@@ -368,13 +426,22 @@ if __name__ == "__main__":
     # print("\n=== 테스트 2:  ===")
     # print(run_model_with_tools("너는 이름이 뭐야?"))
 
-
-    try:
-        while True:
-            recorded_audio = record_voice()
-            result_text = transcribe(recorded_audio)
-            print(f"음성 인식 후 변환 결과 \n {result_text}")
-            llm_answer = run_model_with_tools(result_text)
-            speak(llm_answer)
-    except KeyboardInterrupt:
-        print("\nSTT 종료")
+    with ReachyMini() as mini:
+        motionctl = ReachyMotionController(mini)
+        try:
+            while True:
+                recorded_audio = record_voice()
+                result_text = transcribe(recorded_audio)
+                print(f"음성 인식 후 변환 결과 \n {result_text}")
+                llm_answer = run_model_with_tools(result_text, motionctl)
+                speak(llm_answer)
+        except KeyboardInterrupt:
+            print("\nSTT 종료")
+        finally:
+            pomodoro_manager.stop()
+            motionctl.close()
+            # 오디오 장치(마이크/스피커) 강제 해제
+            sd.stop()
+            sd._terminate()
+            # OpenCV 카메라 리소스 정리
+            cv2.destroyAllWindows()
