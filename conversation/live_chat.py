@@ -18,7 +18,7 @@ IN_RATE = 16000  # 마이크로 보내는 소리의 초당 측정 횟수
 OUT_RATE = 24000  # 모델이 보내 주는 소리의 초당 측정 횟수
 CHUNK = 1024  # 한 번에 보내는 소리 조각 크기
 LISTEN_LIMIT = 15  # once 방식에서 엔터 후 듣기를 유지하는 최대 시간(초)
-TIMER_EMOTION_SKIP = 5  # 타이머 도구가 불린 뒤 이 시간(초) 동안은 감정 동작을 건너뜀
+TOOL_EMOTION_SKIP = 5  # 감정 외 도구가 불린 뒤 이 시간(초) 동안은 감정 동작을 건너뜀
 
 EMOTION_NAMES = ["neutral", "happy", "sad", "surprised", "curious", "thinking", "agree", "disagree", "excited"]  # 로봇이 할 수 있는 감정 동작
 TIMER_TOOLS = ("start_timer", "stop_timer", "check_timer", "pause_timer", "resume_timer")  # 타이머 도구 이름
@@ -28,7 +28,8 @@ CONFIG = {
     "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}}},
     "input_audio_transcription": {},  # 내가 한 말을 글자로도 받음
     "output_audio_transcription": {},  # 모델이 한 말을 글자로도 받음
-    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 감정 도구를 부르더라도 대답은 멈추지 마. 타이머와 사진 도구는 부르기 전에 말하지 말고, 결과를 받은 뒤에 한 번만 대답해. 사용자가 무언가를 보여 주며 물어보거나 문제를 풀어 달라고 하면 look 도구를 불러. 타이머를 시작해 달라고 하면 start_timer, 취소해 달라고 하면 stop_timer, 남은 시간을 물으면 check_timer, 잠깐 멈춰 달라고 하면 pause_timer, 다시 이어서 하자고 하면 resume_timer 도구를 불러. 시간을 묻는 말에는 check_timer, 멈춰 달라는 말에만 pause_timer를 불러. 타이머 도구를 부른 뒤에는 감정 도구를 부르지 말고, 결과를 말로 먼저 알려. 감정 도구는 타이머 요청을 대신하지 못하니, 타이머에 관한 말에는 감정 도구 말고 반드시 타이머 도구를 불러. 타이머 시간이 초 단위면 seconds에, 분 단위면 minutes에 넣고, 1분 30초처럼 섞여 있으면 둘 다 넣어.",
+    "realtime_input_config": {"activity_handling": "NO_INTERRUPTION"},  # 소음이 들려도 로봇 대답이 끊기지 않게 함
+    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 감정 도구를 부르더라도 대답은 멈추지 마. 타이머, 사진, 강의자료 도구는 부르기 전에 말하지 말고, 결과를 받은 뒤에 한 번만 대답해. 사용자가 무언가를 보여 주며 물어보거나 문제를 풀어 달라고 하면 look 도구를 불러. 사용자가 딥러닝 수업 내용을 물어보거나 강의자료로 퀴즈를 내 달라고 하면 search_lecture 도구를 불러. 도구 결과가 답이니 두 문장 이내로 그대로 말해. 결과에 정답이 있으면 문제만 말하고, 정답은 사용자가 답한 뒤에 알려 줘. 타이머를 시작해 달라고 하면 start_timer, 취소해 달라고 하면 stop_timer, 남은 시간을 물으면 check_timer, 잠깐 멈춰 달라고 하면 pause_timer, 다시 이어서 하자고 하면 resume_timer 도구를 불러. 시간을 묻는 말에는 check_timer, 멈춰 달라는 말에만 pause_timer를 불러. 타이머 도구를 부른 뒤에는 감정 도구를 부르지 말고, 결과를 말로 먼저 알려. 감정 도구는 타이머 요청을 대신하지 못하니, 타이머에 관한 말에는 감정 도구 말고 반드시 타이머 도구를 불러. 타이머 시간이 초 단위면 seconds에, 분 단위면 minutes에 넣고, 1분 30초처럼 섞여 있으면 둘 다 넣어.",
     "tools": [
         {
             "function_declarations": [
@@ -50,6 +51,16 @@ CONFIG = {
                         "type": "OBJECT",
                         "properties": {"question": {"type": "STRING", "description": "사진에 대해 물어볼 질문"}},
                         "required": ["question"],
+                    },
+                },
+                {
+                    "name": "search_lecture",
+                    "description": "딥러닝 수업 강의자료(DNN 용어, CNN, 자연어처리, RAG)에서 질문과 관련된 내용을 찾는다. 수업 내용 질문이나 강의자료 퀴즈를 낼 때 부른다.",
+                    "behavior": "BLOCKING",
+                    "parameters": {
+                        "type": "OBJECT",
+                        "properties": {"query": {"type": "STRING", "description": "사용자의 질문이나 요청 그대로. 예: 풀링이 뭐야, CNN 퀴즈 내 줘"}},
+                        "required": ["query"],
                     },
                 },
                 {
@@ -79,9 +90,9 @@ PUSH_TO_TALK = VOICE_TURN == "button"
 ENTER_ONCE = VOICE_TURN == "once"
 
 if PUSH_TO_TALK:  # 자동 말 감지를 끄고 말 시작·끝을 직접 알림
-    CONFIG["realtime_input_config"] = {"automatic_activity_detection": {"disabled": True}}
+    CONFIG["realtime_input_config"]["automatic_activity_detection"] = {"disabled": True}
 
-state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0, "last_timer": 0.0}
+state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0, "last_tool": 0.0}
 
 
 # 마이크 소리를 조각내어 모델에 보냄
@@ -129,23 +140,20 @@ async def enter_to_listen():
             await asyncio.sleep(0.2)  # 로봇의 답이 끝날 때까지 기다림
 
 
-# 모델이 부른 감정 동작을 실행함 (타이머 도구와 함께 불린 경우에는 동작하지 않음)
+# 모델이 부른 감정 동작을 실행함 (다른 도구와 함께 불린 경우에는 동작하지 않음)
 async def run_emotion(session, call):
     name = (call.args or {}).get("name", "neutral")
-    skip = time.time() - state["last_timer"] < TIMER_EMOTION_SKIP
-    if not skip:
+    near_tool = time.time() - state["last_tool"] < TOOL_EMOTION_SKIP
+    spoke = state["talking"] or time.time() < state["mute_until"]
+    if not near_tool:
         print(f"(감정 동작: {name})")
+    extra = {}
+    if near_tool or spoke:
+        extra["scheduling"] = types.FunctionResponseScheduling.SILENT  # 이미 말하는 중이면 조용히 알려 대답이 반복되지 않게 함
     await session.send_tool_response(
-        function_responses=[
-            types.FunctionResponse(
-                id=call.id,
-                name=call.name,
-                response={"result": "ok"},
-                scheduling=types.FunctionResponseScheduling.SILENT,
-            )
-        ]
-    )  # 동작 결과는 모델에 조용히 알려 대화가 멈추거나 반복되지 않게 함
-    if skip:
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": "ok"}, **extra)]
+    )
+    if near_tool:
         return
     try:
         from emotion import express  # 시뮬레이터가 꺼져 있으면 이 줄 이후에서 오류가 날 수 있음
@@ -180,6 +188,33 @@ async def run_timer(session, call):
     )
 
 
+# 모델이 부른 강의자료 검색 도구를 실행하고 찾은 내용을 모델에 돌려줌
+async def run_rag(session, call):
+    query = (call.args or {}).get("query", "")
+    print(f"(강의자료 검색: {query})")
+    start = time.time()
+    try:
+        from llm import ask_llm
+        from rag_timer.tools.tool_rag import search_lectures
+
+        context = await asyncio.to_thread(search_lectures, query)
+        prompt = (
+            "아래 강의자료 내용만 근거로 질문이나 요청에 한국어로 답해. "
+            "설명이면 두 문장 이내로 짧게 답해. "
+            "퀴즈 요청이면 코드나 그림을 봐야 하는 문제는 피하고 개념을 묻는 문제로 '문제: ...' 한 줄과 '정답: ...' 한 줄로 써. "
+            "강의자료에 없는 내용이면 '강의자료에서 찾지 못했어요.'라고만 답해.\n\n"
+            f"[강의자료]\n{context}\n\n[질문 또는 요청]\n{query}"
+        )
+        result = await asyncio.to_thread(ask_llm, prompt)
+    except Exception as e:
+        result = "강의자료를 찾지 못했어요."
+        print(f"(강의자료 검색 실패: {str(e)[:80]})")
+    print(f"(강의자료 답: {str(result)[:60]}) ({time.time() - start:.1f}초)")
+    await session.send_tool_response(
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": result})]
+    )
+
+
 # 모델이 부른 사진 도구를 실행하고 결과를 모델에 돌려줌
 async def run_look(session, call):
     question = (call.args or {}).get("question", "이게 뭐야?")
@@ -203,11 +238,13 @@ async def receive(session):
             async for response in session.receive():
                 if response.tool_call:
                     calls = response.tool_call.function_calls
-                    if any(call.name in TIMER_TOOLS for call in calls):
-                        state["last_timer"] = time.time()  # 타이머 도구가 불린 시각을 기록함
+                    if any(call.name != "play_emotion" for call in calls):
+                        state["last_tool"] = time.time()  # 감정 외 도구가 불린 시각을 기록함
                     for call in calls:
                         if call.name == "look":
                             asyncio.create_task(run_look(session, call))
+                        elif call.name == "search_lecture":
+                            asyncio.create_task(run_rag(session, call))
                         elif call.name in TIMER_TOOLS:
                             asyncio.create_task(run_timer(session, call))
                         else:
@@ -238,6 +275,13 @@ async def receive(session):
 
 async def main():
     loop = asyncio.get_running_loop()
+    try:
+        from rag_timer.tools.tool_rag import build_index
+
+        print("(강의자료를 불러오고 있습니다.)")
+        await asyncio.to_thread(build_index)  # 대화를 시작하기 전에 강의자료 검색기를 준비함
+    except Exception as e:
+        print(f"(강의자료 불러오기 실패: {str(e)[:80]})")
     async with client.aio.live.connect(model=MODEL, config=CONFIG) as session:
         try:
             from rag_timer.tools.tool_timer import pomodoro_manager
