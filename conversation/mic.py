@@ -1,3 +1,6 @@
+# mic.py
+# [대화 2순위(예비)] 엔터로 시작하고 끝내는 녹음
+
 import sounddevice as sd
 import numpy as np
 

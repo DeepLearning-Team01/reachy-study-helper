@@ -1,3 +1,6 @@
+# voice.py
+# [대화 시작점] Live를 먼저 시도하고, 실패하면 엔터 방식(voice_chat.py)으로 전환함
+
 import asyncio
 import os
 

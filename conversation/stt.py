@@ -1,3 +1,7 @@
+# stt.py
+# [대화 2순위(예비)] 녹음을 OGG로 압축함
+
+
 import io  # 파일을 디스크에 저장하지 않고 메모리에서 다룸
 import soundfile as sf  # 소리를 압축 파일 형식으로 저장
 from google.genai import types

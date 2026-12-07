@@ -1,3 +1,6 @@
+# look.py
+# [사진] look 도구가 부르는 함수. 사진을 찍어 질문과 함께 Gemini에 보내 답을 받음
+  
 from google.genai import types  # 사진을 Gemini 형식으로 바꿀 때 씀
 from llm import ask_llm  # 팀 공용 Gemini 질문 함수 (503이면 알아서 다시 물어봄)
 from vision.camera import take_photo  # 웹캠으로 사진 찍는 함수
