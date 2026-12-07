@@ -6,3 +6,4 @@ opencv-python
 sounddevice
 soundfile
 pyttsx3
+langchain-core
