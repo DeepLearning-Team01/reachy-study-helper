@@ -1,3 +1,7 @@
+# tts.py
+# [대화 2순위(예비)] 답을 목소리로 읽음. Lite TTS → 3.8 TTS → 윈도우 기본 목소리 순서
+
+
 import io
 import os
 import queue

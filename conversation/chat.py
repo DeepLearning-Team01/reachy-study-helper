@@ -1,3 +1,7 @@
+# chat.py
+# [대화 2순위(예비)] 녹음을 Gemini에 보내 들은 문장과 답을 한 번에 받음
+
+
 from google.genai import types
 from llm import ask_llm
 from conversation.stt import to_ogg

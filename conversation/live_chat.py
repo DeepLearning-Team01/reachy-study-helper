@@ -1,3 +1,6 @@
+# live_chat.py
+# [대화 1순위] Gemini Live 실시간 음성 대화. 실행은 voice.py를 통해 함
+
 import asyncio
 import os
 import time

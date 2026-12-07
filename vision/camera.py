@@ -1,3 +1,6 @@
+# camera.py
+# [사진] 노트북 카메라로 사진 한 장을 찍음
+
 import cv2  # 웹캠 도구 (opencv)
 
 

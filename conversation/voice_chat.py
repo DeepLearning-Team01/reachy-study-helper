@@ -1,3 +1,6 @@
+# voice_chat.py
+# [대화 2순위(예비)] 엔터 방식 대화 한 바퀴: 녹음 → 답 → 목소리. Live가 끊기면 사용
+
 import time
 from conversation.mic import record_until_enter
 from conversation.chat import reply_to_voice
