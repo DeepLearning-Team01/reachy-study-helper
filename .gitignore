@@ -250,5 +250,5 @@ recordings/
 .DS_Store
 
 # 기타
-check_all_speed.py
-check_tts_speed.py
+docs/*.pdf
+rag_db/
