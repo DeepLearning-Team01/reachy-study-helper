@@ -17,24 +17,19 @@ EMBEDDING_MODEL_NAME = os.getenv("WSL2_EMBEDDING_MODEL_NAME") or "bge-m3"
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DOCS_DIR = ROOT_DIR / "docs"  # 강의자료 PDF가 들어 있는 폴더
 DB_DIR = ROOT_DIR / "rag_db"  # 만들어 둔 Vector DB를 저장하는 폴더
-PDF_NAMES = ["chap08_dnn.pdf", "chap10_cnn.pdf", "chap12_nlp1.pdf", "chap17_rag.pdf"]
 
 _retriever = None  # 한 번 만든 검색기를 보관함
 
 
-# docs 폴더의 PDF를 읽어 쪽마다 Document로 만듦 (글자가 없는 쪽은 건너뜀)
+# docs 폴더의 모든 PDF를 읽어 쪽마다 Document로 만듦 (글자가 없는 쪽은 건너뜀)
 def load_pdf_pages() -> list[Document]:
     pages = []
-    for name in PDF_NAMES:
-        path = DOCS_DIR / name
-        if not path.exists():
-            print(f"(강의자료 없음: {path})")
-            continue
+    for path in sorted(DOCS_DIR.glob("*.pdf")):
         reader = PdfReader(str(path))
         for i, page in enumerate(reader.pages):
             text = (page.extract_text() or "").strip()
             if text:
-                pages.append(Document(page_content=text, metadata={"source": name, "page": i + 1}))
+                pages.append(Document(page_content=text, metadata={"source": path.name, "page": i + 1}))
     return pages
 
 
@@ -60,7 +55,7 @@ def build_index():
     else:
         pages = load_pdf_pages()
         if not pages:
-            raise RuntimeError(f"강의자료 PDF를 찾지 못했습니다. {DOCS_DIR} 폴더를 확인해 주세요.")
+            raise RuntimeError(f"강의자료 PDF를 찾지 못했습니다. {DOCS_DIR} 폴더에 PDF를 넣어 주세요.")
         splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
         splits = splitter.split_documents(pages)
         batch = 32
