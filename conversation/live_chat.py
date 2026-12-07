@@ -18,21 +18,24 @@ IN_RATE = 16000  # 마이크로 보내는 소리의 초당 측정 횟수
 OUT_RATE = 24000  # 모델이 보내 주는 소리의 초당 측정 횟수
 CHUNK = 1024  # 한 번에 보내는 소리 조각 크기
 LISTEN_LIMIT = 15  # once 방식에서 엔터 후 듣기를 유지하는 최대 시간(초)
+TIMER_EMOTION_SKIP = 5  # 타이머 도구가 불린 뒤 이 시간(초) 동안은 감정 동작을 건너뜀
 
 EMOTION_NAMES = ["neutral", "happy", "sad", "surprised", "curious", "thinking", "agree", "disagree", "excited"]  # 로봇이 할 수 있는 감정 동작
+TIMER_TOOLS = ("start_timer", "stop_timer", "check_timer", "pause_timer", "resume_timer")  # 타이머 도구 이름
 
 CONFIG = {
     "response_modalities": ["AUDIO"],  # 답을 소리로 받음
     "speech_config": {"voice_config": {"prebuilt_voice_config": {"voice_name": "Kore"}}},
     "input_audio_transcription": {},  # 내가 한 말을 글자로도 받음
     "output_audio_transcription": {},  # 모델이 한 말을 글자로도 받음
-    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 도구를 부르더라도 대답은 멈추지 마. 사용자가 무언가를 보여 주며 물어보거나 문제를 풀어 달라고 하면 look 도구를 불러.",
+    "system_instruction": "너는 대학생의 공부를 도와주는 로봇 '딥러닝메이트'야. 한국어로 두 문장 이내로 짧게 답해. 대답에 어울리는 감정이 있으면 play_emotion 도구로 감정 동작을 해. 감정 도구를 부르더라도 대답은 멈추지 마. 타이머와 사진 도구는 부르기 전에 말하지 말고, 결과를 받은 뒤에 한 번만 대답해. 사용자가 무언가를 보여 주며 물어보거나 문제를 풀어 달라고 하면 look 도구를 불러. 타이머를 시작해 달라고 하면 start_timer, 취소해 달라고 하면 stop_timer, 남은 시간을 물으면 check_timer, 잠깐 멈춰 달라고 하면 pause_timer, 다시 이어서 하자고 하면 resume_timer 도구를 불러. 시간을 묻는 말에는 check_timer, 멈춰 달라는 말에만 pause_timer를 불러. 타이머 도구를 부른 뒤에는 감정 도구를 부르지 말고, 결과를 말로 먼저 알려. 감정 도구는 타이머 요청을 대신하지 못하니, 타이머에 관한 말에는 감정 도구 말고 반드시 타이머 도구를 불러. 타이머 시간이 초 단위면 seconds에, 분 단위면 minutes에 넣고, 1분 30초처럼 섞여 있으면 둘 다 넣어.",
     "tools": [
         {
             "function_declarations": [
                 {
                     "name": "play_emotion",
                     "description": "로봇이 감정 동작을 한다. neutral 평온, happy 기쁨, sad 슬픔, surprised 놀람, curious 궁금함, thinking 생각 중, agree 동의(끄덕임), disagree 반대(고개 젓기), excited 신남. 감정이 뚜렷할 때만 부른다.",
+                    "behavior": "NON_BLOCKING",
                     "parameters": {
                         "type": "OBJECT",
                         "properties": {"name": {"type": "STRING", "enum": EMOTION_NAMES}},
@@ -49,6 +52,22 @@ CONFIG = {
                         "required": ["question"],
                     },
                 },
+                {
+                    "name": "start_timer",
+                    "description": "포모도로(집중) 타이머나 휴식 타이머를 시작한다.",
+                    "parameters": {
+                        "type": "OBJECT",
+                        "properties": {
+                            "minutes": {"type": "INTEGER", "description": "타이머 시간 중 분. 집중은 보통 25, 휴식은 보통 5"},
+                            "seconds": {"type": "INTEGER", "description": "타이머 시간 중 초. 30초 타이머면 30"},
+                            "mode": {"type": "STRING", "enum": ["집중", "휴식"]},
+                        },
+                    },
+                },
+                {"name": "stop_timer", "description": "실행 중인 타이머를 취소한다."},
+                {"name": "check_timer", "description": "사용자가 '몇 분 남았어', '얼마나 남았어', '몇 초 남았어'처럼 남은 시간을 물을 때만 부른다. 타이머는 멈추지 않는다."},
+                {"name": "pause_timer", "description": "사용자가 '일시정지', '잠깐 멈춰 줘'라고 분명히 말했을 때만 부른다. 남은 시간을 묻는 말에는 부르지 않는다."},
+                {"name": "resume_timer", "description": "일시정지한 타이머를 남은 시간부터 다시 시작한다."},
             ]
         }
     ],
@@ -62,7 +81,7 @@ ENTER_ONCE = VOICE_TURN == "once"
 if PUSH_TO_TALK:  # 자동 말 감지를 끄고 말 시작·끝을 직접 알림
     CONFIG["realtime_input_config"] = {"automatic_activity_detection": {"disabled": True}}
 
-state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0}
+state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0, "last_timer": 0.0}
 
 
 # 마이크 소리를 조각내어 모델에 보냄
@@ -110,19 +129,55 @@ async def enter_to_listen():
             await asyncio.sleep(0.2)  # 로봇의 답이 끝날 때까지 기다림
 
 
-# 모델이 부른 감정 동작을 실행함
+# 모델이 부른 감정 동작을 실행함 (타이머 도구와 함께 불린 경우에는 동작하지 않음)
 async def run_emotion(session, call):
     name = (call.args or {}).get("name", "neutral")
-    print(f"(감정 동작: {name})")
+    skip = time.time() - state["last_timer"] < TIMER_EMOTION_SKIP
+    if not skip:
+        print(f"(감정 동작: {name})")
     await session.send_tool_response(
-        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": "ok"})]
-    )  # 동작 결과를 기다리지 않고 먼저 모델에 알려 대화가 멈추지 않게 함
+        function_responses=[
+            types.FunctionResponse(
+                id=call.id,
+                name=call.name,
+                response={"result": "ok"},
+                scheduling=types.FunctionResponseScheduling.SILENT,
+            )
+        ]
+    )  # 동작 결과는 모델에 조용히 알려 대화가 멈추거나 반복되지 않게 함
+    if skip:
+        return
     try:
         from emotion import express  # 시뮬레이터가 꺼져 있으면 이 줄 이후에서 오류가 날 수 있음
 
         await asyncio.to_thread(express, name)
     except Exception as e:
         print(f"(감정 동작 실패: {str(e)[:80]})")
+
+
+# 모델이 부른 타이머 도구를 실행하고 결과를 모델에 돌려줌
+async def run_timer(session, call):
+    from rag_timer.tools.tool_timer import pomodoro_manager
+
+    args = call.args or {}
+    if call.name == "start_timer":
+        minutes = int(args.get("minutes", 0))
+        seconds = int(args.get("seconds", 0))
+        if "minutes" not in args and "seconds" not in args:
+            minutes = 25  # 시간을 말하지 않으면 기본 25분
+        result = await asyncio.to_thread(pomodoro_manager.start, minutes, args.get("mode", "집중"), seconds)
+    elif call.name == "stop_timer":
+        result = await asyncio.to_thread(pomodoro_manager.stop)
+    elif call.name == "pause_timer":
+        result = await asyncio.to_thread(pomodoro_manager.pause)
+    elif call.name == "resume_timer":
+        result = await asyncio.to_thread(pomodoro_manager.resume)
+    else:
+        result = await asyncio.to_thread(pomodoro_manager.status)
+    print(f"(타이머: {result})")
+    await session.send_tool_response(
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": result})]
+    )
 
 
 # 모델이 부른 사진 도구를 실행하고 결과를 모델에 돌려줌
@@ -147,9 +202,14 @@ async def receive(session):
         while True:
             async for response in session.receive():
                 if response.tool_call:
-                    for call in response.tool_call.function_calls:
+                    calls = response.tool_call.function_calls
+                    if any(call.name in TIMER_TOOLS for call in calls):
+                        state["last_timer"] = time.time()  # 타이머 도구가 불린 시각을 기록함
+                    for call in calls:
                         if call.name == "look":
                             asyncio.create_task(run_look(session, call))
+                        elif call.name in TIMER_TOOLS:
+                            asyncio.create_task(run_timer(session, call))
                         else:
                             asyncio.create_task(run_emotion(session, call))
                 content = response.server_content
@@ -179,6 +239,17 @@ async def receive(session):
 async def main():
     loop = asyncio.get_running_loop()
     async with client.aio.live.connect(model=MODEL, config=CONFIG) as session:
+        try:
+            from rag_timer.tools.tool_timer import pomodoro_manager
+
+            def notify(msg):  # 타이머가 끝나면 모델에게 글자로 알려 말하게 함
+                print(f"\n⏰ [알림] {msg}")
+                text = f"[알림] {msg} 도구는 부르지 말고 말로만, 사용자에게 알려 주고, 집중이 끝났으면 5분 휴식을 시작할지, 휴식이 끝났으면 다시 집중할지 물어봐 줘. 두 문장 이내로 말해."
+                asyncio.run_coroutine_threadsafe(session.send_realtime_input(text=text), loop)
+
+            pomodoro_manager.set_finish_callback(notify)
+        except Exception as e:
+            print(f"(타이머 알림 연결 실패: {str(e)[:80]})")
         if PUSH_TO_TALK:
             print("버튼 방식으로 대화를 시작합니다. (종료: Ctrl+C)")
         elif ENTER_ONCE:
