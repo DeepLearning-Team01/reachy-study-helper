@@ -199,10 +199,9 @@ async def run_rag(session, call):
 
         context = await asyncio.to_thread(search_lectures, query)
         prompt = (
-            "아래 강의자료 내용만 근거로 질문이나 요청에 한국어로 답해. "
-            "설명이면 두 문장 이내로 짧게 답해. "
+            "아래 강의자료 내용에 질문의 답이 있으면 그 내용만 근거로 한국어로 답해. 설명이면 두 문장 이내로 짧게 답해. "
             "퀴즈 요청이면 코드나 그림을 봐야 하는 문제는 피하고 개념을 묻는 문제로 '문제: ...' 한 줄과 '정답: ...' 한 줄로 써. "
-            "강의자료에 없는 내용이면 '강의자료에서 찾지 못했어요.'라고만 답해.\n\n"
+            "강의자료에 질문의 답이 없으면 '강의자료에는 없지만'으로 시작해서, 알고 있는 내용으로 두 문장 이내로 답해.\n\n"
             f"[강의자료]\n{context}\n\n[질문 또는 요청]\n{query}"
         )
         result = await asyncio.to_thread(ask_llm, prompt)
@@ -211,7 +210,13 @@ async def run_rag(session, call):
         print(f"(강의자료 검색 실패: {str(e)[:80]})")
     print(f"(강의자료 답: {str(result)[:60]}) ({time.time() - start:.1f}초)")
     await session.send_tool_response(
-        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": result})]
+        function_responses=[
+            types.FunctionResponse(
+                id=call.id,
+                name=call.name,
+                response={"result": result},
+            )
+        ]
     )
 
 
