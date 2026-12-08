@@ -99,7 +99,7 @@ ENTER_ONCE = VOICE_TURN == "once"
 if PUSH_TO_TALK:  # 자동 말 감지를 끄고 말 시작·끝을 직접 알림
     CONFIG["realtime_input_config"]["automatic_activity_detection"] = {"disabled": True}
 
-state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0, "last_tool": 0.0, "tool_running": False}
+state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0, "last_tool": 0.0, "tool_running": False, "moving": False}
 
 
 # 마이크 소리를 조각내어 모델에 보냄
@@ -162,12 +162,30 @@ async def run_emotion(session, call):
     )
     if near_tool:
         return
+    while state["moving"]:
+        await asyncio.sleep(0.1)  # 말하기 동작이 끝난 뒤에 감정 동작을 함
+    state["moving"] = True
     try:
         from emotion import express  # 시뮬레이터가 꺼져 있으면 이 줄 이후에서 오류가 날 수 있음
 
         await asyncio.to_thread(express, name)
     except Exception as e:
         print(f"(감정 동작 실패: {str(e)[:80]})")
+    state["moving"] = False
+
+
+# 로봇이 말을 시작하면 고개와 안테나를 작게 움직임 (다른 동작 중이면 건너뜀)
+async def run_talk():
+    if state["moving"]:
+        return
+    state["moving"] = True
+    try:
+        from emotion import express
+
+        await asyncio.to_thread(express, "talk")
+    except Exception:
+        pass  # 시뮬레이터가 꺼져 있어도 대화는 계속함
+    state["moving"] = False
 
 
 # 모델이 부른 타이머 도구를 실행하고 결과를 모델에 돌려줌
@@ -282,6 +300,7 @@ async def receive(session):
                     if not state["talking"]:
                         print("딥러닝메이트: ", end="")
                         state["talking"] = True
+                        asyncio.create_task(run_talk())
                     print(content.output_transcription.text, end="", flush=True)
                 if content.turn_complete and state["talking"]:
                     print()
