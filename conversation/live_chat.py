@@ -123,6 +123,7 @@ state = {
     "keyword_done": False,  # 이번 차례에 키워드 감정 동작을 했는지
     "keyword_time": 0.0,  # 키워드 감정 동작을 한 시각
     "emotion_wait": False,  # 감정 동작이 말하기 동작이 끝나기를 기다리는 중인지
+    "notice_pending": False,  # 타이머 알림을 아직 말하지 않았는지
 }
 
 
@@ -162,6 +163,8 @@ async def push_to_talk(session):
 async def enter_to_listen():
     while True:
         await asyncio.to_thread(input, "엔터를 누르면 듣기를 시작합니다.")
+        while state["notice_pending"] or state["talking"] or time.time() < state["mute_until"]:
+            await asyncio.sleep(0.2)  # 타이머 알림을 말하는 중이면 끝날 때까지 기다림
         state["listening"] = True
         state["listen_start"] = time.time()
         print("듣고 있습니다. 말씀하세요.")
@@ -317,13 +320,22 @@ async def run_look(session, call):
     state["mute_until"] = time.time() + 3.0  # 결과를 받은 모델이 말을 시작할 때까지 잠깐 기다림
     state["tool_running"] = False
 
-# 로봇의 대답과 도구가 끝날 때까지 기다렸다가 타이머 알림을 모델에 보냄
+# 사용자의 말, 로봇의 대답, 도구가 모두 끝날 때까지 기다렸다가 타이머 알림을 모델에 보냄
 async def send_notice(session, msg):
-    while state["talking"] or state["tool_running"] or time.time() < state["mute_until"]:
+    while (
+        state["listening"]  # 사용자가 말하는 중
+        or state["heard"]  # 사용자가 말을 마쳤지만 아직 로봇 대답이 끝나지 않음
+        or state["talking"]
+        or state["tool_running"]
+        or time.time() < state["mute_until"]
+    ):
         await asyncio.sleep(0.2)
     print(f"\n⏰ [알림] {msg}")
     text = f"[알림] {msg} 도구는 부르지 말고 말로만, 사용자에게 알려 주고, 집중이 끝났으면 5분 휴식을 시작할지, 휴식이 끝났으면 다시 집중할지 물어봐 줘. 두 문장 이내로 말해."
     await session.send_realtime_input(text=text)
+    state["mute_until"] = time.time() + 3.0  # 알림을 받은 모델이 말을 시작할 때까지 잠깐 기다림
+    state["notice_pending"] = False
+
 
 # 모델이 보내 주는 소리와 글자를 받아 재생하고 출력함
 async def receive(session):
@@ -395,6 +407,7 @@ async def main():
             from rag_timer.tools.tool_timer import pomodoro_manager
 
             def notify(msg):  # 타이머가 끝나면 로봇의 대답이 끝난 뒤 모델에게 글자로 알려 말하게 함
+                state["notice_pending"] = True  # 알림을 말하기 전까지 새 질문을 받지 않음
                 asyncio.run_coroutine_threadsafe(send_notice(session, msg), loop)
 
             pomodoro_manager.set_finish_callback(notify)
