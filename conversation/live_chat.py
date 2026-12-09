@@ -212,7 +212,7 @@ async def run_emotion(session, call):
     if not skip:
         print(f"(감정 동작: {name})")
     extra = {}
-    if skip or spoke:
+    if near_tool or spoke:
         extra["scheduling"] = types.FunctionResponseScheduling.SILENT  # 이미 말하는 중이면 조용히 알려 대답이 반복되지 않게 함
     await session.send_tool_response(
         function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": "ok"}, **extra)]
@@ -220,6 +220,7 @@ async def run_emotion(session, call):
     if skip:
         return
     await do_express(name)
+
 
 
 # 로봇이 말하는 동안 고개와 안테나를 계속 움직임 (다른 동작 중이면 건너뜀, 감정 동작이 기다리면 멈춤)
