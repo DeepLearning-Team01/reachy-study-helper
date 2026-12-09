@@ -317,6 +317,13 @@ async def run_look(session, call):
     state["mute_until"] = time.time() + 3.0  # 결과를 받은 모델이 말을 시작할 때까지 잠깐 기다림
     state["tool_running"] = False
 
+# 로봇의 대답과 도구가 끝날 때까지 기다렸다가 타이머 알림을 모델에 보냄
+async def send_notice(session, msg):
+    while state["talking"] or state["tool_running"] or time.time() < state["mute_until"]:
+        await asyncio.sleep(0.2)
+    print(f"\n⏰ [알림] {msg}")
+    text = f"[알림] {msg} 도구는 부르지 말고 말로만, 사용자에게 알려 주고, 집중이 끝났으면 5분 휴식을 시작할지, 휴식이 끝났으면 다시 집중할지 물어봐 줘. 두 문장 이내로 말해."
+    await session.send_realtime_input(text=text)
 
 # 모델이 보내 주는 소리와 글자를 받아 재생하고 출력함
 async def receive(session):
@@ -387,10 +394,8 @@ async def main():
         try:
             from rag_timer.tools.tool_timer import pomodoro_manager
 
-            def notify(msg):  # 타이머가 끝나면 모델에게 글자로 알려 말하게 함
-                print(f"\n⏰ [알림] {msg}")
-                text = f"[알림] {msg} 도구는 부르지 말고 말로만, 사용자에게 알려 주고, 집중이 끝났으면 5분 휴식을 시작할지, 휴식이 끝났으면 다시 집중할지 물어봐 줘. 두 문장 이내로 말해."
-                asyncio.run_coroutine_threadsafe(session.send_realtime_input(text=text), loop)
+            def notify(msg):  # 타이머가 끝나면 로봇의 대답이 끝난 뒤 모델에게 글자로 알려 말하게 함
+                asyncio.run_coroutine_threadsafe(send_notice(session, msg), loop)
 
             pomodoro_manager.set_finish_callback(notify)
         except Exception as e:
