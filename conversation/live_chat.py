@@ -19,9 +19,21 @@ OUT_RATE = 24000  # 모델이 보내 주는 소리의 초당 측정 횟수
 CHUNK = 1024  # 한 번에 보내는 소리 조각 크기
 LISTEN_LIMIT = 15  # once 방식에서 엔터 후 듣기를 유지하는 최대 시간(초)
 TOOL_EMOTION_SKIP = 5  # 감정 외 도구가 불린 뒤 이 시간(초) 동안은 감정 동작을 건너뜀
+KEYWORD_EMOTION_HOLD = 8  # 키워드로 감정 동작을 한 뒤 이 시간(초) 동안은 모델의 감정 동작을 건너뜀
 
 EMOTION_NAMES = ["neutral", "happy", "sad", "surprised", "curious", "thinking", "agree", "disagree", "excited"]  # 로봇이 할 수 있는 감정 동작
 TIMER_TOOLS = ("start_timer", "stop_timer", "check_timer", "pause_timer", "resume_timer")  # 타이머 도구 이름
+
+# 사용자의 말에 이 단어가 있으면 모델 판단 없이 바로 감정 동작을 함 (위에서부터 먼저 맞는 것 하나만)
+EMOTION_KEYWORDS = [
+    ("sad", ["좋지 않", "안 좋아", "걱정", "싫어", "힘들어", "우울", "슬퍼", "속상"]),
+    ("excited", ["대박", "신나"]),
+    ("happy", ["고마워", "고맙", "너 좋아", "너무 좋아", "정말 좋아", "기뻐", "맞혔", "맞췄", "잘했"]),
+    ("surprised", ["헉", "벌써"]),
+    ("curious", ["이게 뭐야", "이거 뭐야", "이건 뭐야"]),
+    ("thinking", ["모르겠", "헷갈"]),
+    ("agree", ["그렇구나", "알겠어"]),
+]
 
 CONFIG = {
     "response_modalities": ["AUDIO"],  # 답을 소리로 받음
@@ -99,7 +111,19 @@ ENTER_ONCE = VOICE_TURN == "once"
 if PUSH_TO_TALK:  # 자동 말 감지를 끄고 말 시작·끝을 직접 알림
     CONFIG["realtime_input_config"]["automatic_activity_detection"] = {"disabled": True}
 
-state = {"mute_until": 0.0, "talking": False, "listening": False, "listen_start": 0.0, "last_tool": 0.0, "tool_running": False, "moving": False}
+state = {
+    "mute_until": 0.0,
+    "talking": False,
+    "listening": False,
+    "listen_start": 0.0,
+    "last_tool": 0.0,
+    "tool_running": False,
+    "moving": False,
+    "heard": "",  # 이번 차례에 사용자가 한 말을 모아 둠
+    "keyword_done": False,  # 이번 차례에 키워드 감정 동작을 했는지
+    "keyword_time": 0.0,  # 키워드 감정 동작을 한 시각
+    "emotion_wait": False,  # 감정 동작이 말하기 동작이 끝나기를 기다리는 중인지
+}
 
 
 # 마이크 소리를 조각내어 모델에 보냄
@@ -147,23 +171,12 @@ async def enter_to_listen():
             await asyncio.sleep(0.2)  # 사진·강의자료 도구와 로봇의 답이 끝날 때까지 기다림
 
 
-# 모델이 부른 감정 동작을 실행함 (다른 도구와 함께 불린 경우에는 동작하지 않음)
-async def run_emotion(session, call):
-    name = (call.args or {}).get("name", "neutral")
-    near_tool = time.time() - state["last_tool"] < TOOL_EMOTION_SKIP
-    spoke = state["talking"] or time.time() < state["mute_until"]
-    if not near_tool:
-        print(f"(감정 동작: {name})")
-    extra = {}
-    if near_tool or spoke:
-        extra["scheduling"] = types.FunctionResponseScheduling.SILENT  # 이미 말하는 중이면 조용히 알려 대답이 반복되지 않게 함
-    await session.send_tool_response(
-        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": "ok"}, **extra)]
-    )
-    if near_tool:
-        return
+# 감정 동작을 로봇에 실행시킴 (다른 동작이 끝난 뒤에 함)
+async def do_express(name):
+    state["emotion_wait"] = True  # 말하기 동작에게 감정 동작이 기다린다고 알림
     while state["moving"]:
         await asyncio.sleep(0.1)  # 말하기 동작이 끝난 뒤에 감정 동작을 함
+    state["emotion_wait"] = False
     state["moving"] = True
     try:
         from emotion import express  # 시뮬레이터가 꺼져 있으면 이 줄 이후에서 오류가 날 수 있음
@@ -174,7 +187,42 @@ async def run_emotion(session, call):
     state["moving"] = False
 
 
-# 로봇이 말을 시작하면 고개와 안테나를 작게 움직임 (다른 동작 중이면 건너뜀)
+# 사용자의 말에서 감정 키워드를 찾아 감정 이름을 돌려줌 (없으면 None)
+def find_keyword_emotion(text):
+    plain = text.replace(" ", "")
+    for name, words in EMOTION_KEYWORDS:
+        if any(word.replace(" ", "") in plain for word in words):
+            return name
+    return None
+
+
+# 키워드로 찾은 감정 동작을 실행함
+async def run_keyword_emotion(name):
+    print(f"(감정 동작: {name}, 키워드)")
+    await do_express(name)
+
+
+# 모델이 부른 감정 동작을 실행함 (다른 도구나 키워드 동작 직후에는 동작하지 않음)
+async def run_emotion(session, call):
+    name = (call.args or {}).get("name", "neutral")
+    near_tool = time.time() - state["last_tool"] < TOOL_EMOTION_SKIP
+    near_keyword = time.time() - state["keyword_time"] < KEYWORD_EMOTION_HOLD
+    skip = near_tool or near_keyword
+    spoke = state["talking"] or time.time() < state["mute_until"]
+    if not skip:
+        print(f"(감정 동작: {name})")
+    extra = {}
+    if skip or spoke:
+        extra["scheduling"] = types.FunctionResponseScheduling.SILENT  # 이미 말하는 중이면 조용히 알려 대답이 반복되지 않게 함
+    await session.send_tool_response(
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": "ok"}, **extra)]
+    )
+    if skip:
+        return
+    await do_express(name)
+
+
+# 로봇이 말하는 동안 고개와 안테나를 계속 움직임 (다른 동작 중이면 건너뜀, 감정 동작이 기다리면 멈춤)
 async def run_talk():
     if state["moving"]:
         return
@@ -182,9 +230,10 @@ async def run_talk():
     try:
         from emotion import express
 
-        await asyncio.to_thread(express, "talk")
-    except Exception:
-        pass  # 시뮬레이터가 꺼져 있어도 대화는 계속함
+        while state["talking"] and not state["emotion_wait"]:
+            await asyncio.to_thread(express, "talk")
+    except Exception as e:
+        print(f"(말하기 동작 실패: {str(e)[:80]})")  # 시뮬레이터가 꺼져 있어도 대화는 계속함
     state["moving"] = False
 
 
@@ -296,12 +345,22 @@ async def receive(session):
                     print("(끼어들기)")
                 if content.input_transcription and content.input_transcription.text:
                     print("나:", content.input_transcription.text)
+                    state["heard"] += content.input_transcription.text
+                    if not state["keyword_done"]:
+                        name = find_keyword_emotion(state["heard"])
+                        if name:
+                            state["keyword_done"] = True
+                            state["keyword_time"] = time.time()
+                            asyncio.create_task(run_keyword_emotion(name))
                 if content.output_transcription and content.output_transcription.text and "<no speech>" not in content.output_transcription.text:
                     if not state["talking"]:
                         print("딥러닝메이트: ", end="")
                         state["talking"] = True
                         asyncio.create_task(run_talk())
                     print(content.output_transcription.text, end="", flush=True)
+                if content.turn_complete:
+                    state["heard"] = ""  # 다음 차례에 들을 말을 새로 모음
+                    state["keyword_done"] = False
                 if content.turn_complete and state["talking"]:
                     print()
                     state["talking"] = False
