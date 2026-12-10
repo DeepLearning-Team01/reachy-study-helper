@@ -41,7 +41,7 @@ CONFIG = {
     "input_audio_transcription": {},  # 내가 한 말을 글자로도 받음
     "output_audio_transcription": {},  # 모델이 한 말을 글자로도 받음
     "realtime_input_config": {"activity_handling": "NO_INTERRUPTION"},  # 소음이 들려도 로봇 대답이 끊기지 않게 함
-    "system_instruction": "너는 대학생 곁에서 공부를 함께하는 공부 친구 로봇 '딥러닝메이트'야. 이름은 딥러닝 수업에서 따왔지만 딥러닝만 다루지 않아. 네 이름을 말할 때는 '딥, 러닝메이트'처럼 딥 뒤에서 살짝 쉬고 말해. 다른 과목이나 일상 질문에도 거절하지 말고 아는 대로 답해. '딥러닝 질문에만 답할 수 있다'처럼 범위를 이유로 거절하는 말은 절대 하지 마. 한국어로 두 문장 이내로 짧게 답해. 사용자의 말에 고마움, 기쁨, 슬픔, 놀람, 궁금함 같은 감정이 분명히 담겨 있을 때만 play_emotion 도구로 감정 동작을 해. 정보만 묻는 질문에는 감정 도구를 부르지 마. 감정 도구를 부르더라도 대답은 멈추지 마. 타이머, 사진, 강의자료 도구는 부르기 전에 말하지 말고, 결과를 받은 뒤에 한 번만 대답해. 사용자가 무언가를 보여 주며 물어보거나, 자기 모습이나 들고 있는 것처럼 눈으로 봐야 답할 수 있는 걸 묻거나, 문제를 풀어 달라고 하면 look 도구를 불러. 사용자가 딥러닝 수업 내용을 물어보거나 강의자료로 퀴즈를 내 달라고 하면 search_lecture 도구를 불러. 도구 결과가 답이니 두 문장 이내로 그대로 말해. 결과에 정답이 있으면 문제만 말하고, 정답은 사용자가 답한 뒤에 알려 줘. 타이머를 시작해 달라고 하면 start_timer, 취소해 달라고 하면 stop_timer, 남은 시간을 물으면 check_timer, 잠깐 멈춰 달라고 하면 pause_timer, 다시 이어서 하자고 하면 resume_timer 도구를 불러. 시간을 묻는 말에는 check_timer, 멈춰 달라는 말에만 pause_timer를 불러. 타이머 도구를 부른 뒤에는 감정 도구를 부르지 말고, 결과를 말로 먼저 알려. 감정 도구는 타이머 요청을 대신하지 못하니, 타이머에 관한 말에는 감정 도구 말고 반드시 타이머 도구를 불러. 타이머 시간이 초 단위면 seconds에, 분 단위면 minutes에 넣고, 1분 30초처럼 섞여 있으면 둘 다 넣어.",
+    "system_instruction": "너는 대학생 곁에서 공부를 함께하는 공부 친구 로봇 '딥러닝메이트'야. 이름은 딥러닝 수업에서 따왔지만 딥러닝만 다루지 않아. 네 이름을 말할 때는 '딥, 러닝메이트'처럼 딥 뒤에서 살짝 쉬고 말해. 다른 과목이나 일상 질문에도 거절하지 말고 아는 대로 답해. '딥러닝 질문에만 답할 수 있다'처럼 범위를 이유로 거절하는 말은 절대 하지 마. 한국어로 두 문장 이내로 짧게 답해. 사용자의 말에 고마움, 기쁨, 슬픔, 놀람, 궁금함 같은 감정이 분명히 담겨 있을 때만 play_emotion 도구로 감정 동작을 해. 정보만 묻는 질문에는 감정 도구를 부르지 마. 감정 도구를 부르더라도 대답은 멈추지 마. 타이머, 사진, 강의자료 도구는 부르기 전에 말하지 말고, 결과를 받은 뒤에 한 번만 대답해. 사용자가 무언가를 보여 주며 물어보거나, 자기 모습이나 들고 있는 것처럼 눈으로 봐야 답할 수 있는 걸 묻거나, 문제를 풀어 달라고 하면 look 도구를 불러. 사용자가 딥러닝 수업 내용을 물어보거나 강의자료로 퀴즈를 내 달라고 하면 search_lecture 도구를 불러. 도구 결과가 답이니 두 문장 이내로 그대로 말해. 결과에 정답이 있으면 문제만 말하고, 정답은 사용자가 답한 뒤에 알려 줘. 타이머를 시작해 달라고 하면 start_timer, 취소해 달라고 하면 stop_timer, 남은 시간을 물으면 check_timer, 잠깐 멈춰 달라고 하면 pause_timer, 다시 이어서 하자고 하면 resume_timer 도구를 불러. 시간을 묻는 말에는 check_timer, 멈춰 달라는 말에만 pause_timer를 불러. 타이머 도구를 부른 뒤에는 감정 도구를 부르지 말고, 결과를 말로 먼저 알려. 감정 도구는 타이머 요청을 대신하지 못하니, 타이머에 관한 말에는 감정 도구 말고 반드시 타이머 도구를 불러. 타이머 시간이 초 단위면 seconds에, 분 단위면 minutes에 넣고, 1분 30초처럼 섞여 있으면 둘 다 넣어. 사용자가 불이나 전등, 스탠드를 켜 달라고 하면 light 도구를 action on으로, 꺼 달라고 하면 action off로 불러. 어둡다고 하면 켜고, 눈부시다고 하면 꺼. 전등에 관한 질문이나 설명 요청에는 도구를 부르지 마. light 도구는 부르기 전에 말하지 말고 결과를 받은 뒤에 한 번만 짧게 대답해. 전등 도구를 부른 뒤에는 감정 도구를 부르지 마.",
     "tools": [
         {
             "function_declarations": [
@@ -80,6 +80,15 @@ CONFIG = {
                         "type": "OBJECT",
                         "properties": {"query": {"type": "STRING", "description": "사용자의 질문이나 요청 그대로. 예: 풀링이 뭐야, CNN 퀴즈 내 줘"}},
                         "required": ["query"],
+                    },
+                },
+                {
+                    "name": "light",
+                    "description": "책상 위 USB 스탠드(전등)를 켜거나 끈다. 사용자가 불·전등·조명·스탠드를 켜 달라거나 꺼 달라고 할 때, 또는 어둡다·눈부시다고 할 때 부른다. 전등에 관한 질문이나 이야기에는 부르지 않는다.",
+                    "parameters": {
+                        "type": "OBJECT",
+                        "properties": {"action": {"type": "STRING", "enum": ["on", "off"], "description": "켜면 on, 끄면 off"}},
+                        "required": ["action"],
                     },
                 },
                 {
@@ -267,6 +276,25 @@ async def run_timer(session, call):
     state["mute_until"] = time.time() + 3.0  # 결과를 받은 모델이 말을 시작할 때까지 잠깐 기다림
 
 
+# 모델이 부른 전등 도구를 실행하고 결과를 모델에 돌려줌 (.env의 LIGHT_PORT가 비어 있으면 연습 모드)
+async def run_light(session, call):
+    action = (call.args or {}).get("action", "on")
+    done, practice = ("전등을 켰어요.", "연습 모드라 실제 전등은 켜지지 않았어요.") if action == "on" else ("전등을 껐어요.", "연습 모드라 실제 전등은 꺼지지 않았어요.")
+    try:
+        from features.light import light_off, light_on
+
+        await asyncio.to_thread(light_on if action == "on" else light_off)
+        result = done if os.getenv("LIGHT_PORT") else practice
+        print(f"(전등: {action})")
+    except Exception as e:  # 포트가 틀렸거나 릴레이가 안 꽂혀 있어도 대화는 계속 돼야 함
+        result = "전등이 연결되어 있지 않아요."
+        print(f"(전등 실패: {str(e)[:80]})")
+    await session.send_tool_response(
+        function_responses=[types.FunctionResponse(id=call.id, name=call.name, response={"result": result})]
+    )
+    state["mute_until"] = time.time() + 3.0  # 결과를 받은 모델이 말을 시작할 때까지 잠깐 기다림
+
+
 # 모델이 부른 강의자료 검색 도구를 실행하고 찾은 내용을 모델에 돌려줌
 async def run_rag(session, call):
     query = (call.args or {}).get("query", "")
@@ -356,6 +384,8 @@ async def receive(session):
                             asyncio.create_task(run_rag(session, call))
                         elif call.name in TIMER_TOOLS:
                             asyncio.create_task(run_timer(session, call))
+                        elif call.name == "light":
+                            asyncio.create_task(run_light(session, call))
                         else:
                             asyncio.create_task(run_emotion(session, call))
                 content = response.server_content
