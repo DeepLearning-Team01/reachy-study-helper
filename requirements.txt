@@ -1,0 +1,13 @@
+reachy-mini
+google-genai
+python-dotenv
+pyserial
+opencv-python
+sounddevice
+soundfile
+pyttsx3
+langchain-core
+langchain-chroma
+langchain-ollama
+langchain-text-splitters
+pypdf
