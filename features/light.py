@@ -1,4 +1,4 @@
-"""전등 켜기 (담당: 지학). USB 스탠드의 5V 선을 USB 릴레이(LCUS-1 같은 CH340 보드)로 끊고 이음.
+"""전등 켜기. USB 스탠드의 5V 선을 USB 릴레이(LCUS-1 같은 CH340 보드)로 끊고 이음.
 
 사용: from features.light import handle_light_command  (말 → 전등 켜기/끄기, 대화에 붙이는 용도)
      from features.light import light_on, light_off     (직접 켜고 끄기)
@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# ponytail: LCUS-1 프로토콜 고정(9600bps). 다른 릴레이 보드면 아래 두 줄만 바꾸기.
+# LCUS-1 프로토콜 고정(9600bps). 다른 릴레이 보드면 아래 두 줄만 바꾸기.
 ON_BYTES = bytes([0xA0, 0x01, 0x01, 0xA2])
 OFF_BYTES = bytes([0xA0, 0x01, 0x00, 0xA1])
 
@@ -33,7 +33,7 @@ def light_off():
     _send(OFF_BYTES, "OFF")
 
 
-# ponytail: 낱말 맞추기(API 호출 없음 → 즉시, Gemini 503 걱정 없음). 말을 돌려서 하면 못 알아들음.
+# 낱말 맞추기(API 호출 없음 → 즉시, Gemini 503 걱정 없음). 말을 돌려서 하면 못 알아들음.
 # 더 똑똑하게 하려면 parse_light_command 안을 ask_llm("on/off/none 중 하나만")으로 바꾸면 됨.
 LIGHT_WORDS = ("불", "전등", "조명", "스탠드", "램프", "라이트")
 ON_VERBS = ("켜", "켤")

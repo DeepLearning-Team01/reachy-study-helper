@@ -1,4 +1,4 @@
-"""감정 표현 (담당: 지학). 사용: from emotion import express; express("happy")
+"""감정 표현. 사용: from emotion import express; express("happy")
 
 기본은 공식 감정 라이브러리 동작(LIBRARY), 못 받았을 때만 아래 키프레임(EMOTIONS)을 씀.
 키프레임 = (head_roll, head_pitch, head_yaw, 왼쪽안테나, 오른쪽안테나, 몸통yaw, 걸리는시간초)
@@ -13,7 +13,7 @@ from robot import get_robot
 
 NEUTRAL = (0, 0, 0, 0, 0, 0, 0.6)
 
-# ponytail: 키프레임 표 하나로 전부 처리. 새 감정 = 한 줄 추가.
+# 키프레임 표 하나로 전부 처리. 새 감정 = 한 줄 추가.
 EMOTIONS = {
     "neutral": [NEUTRAL],
     "happy": [(0, -8, 0, 50, -50, 0, 0.3), (0, -8, 0, -10, 10, 0, 0.3),

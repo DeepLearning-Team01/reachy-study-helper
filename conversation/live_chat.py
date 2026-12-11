@@ -121,7 +121,7 @@ ENTER_ONCE = VOICE_TURN == "once"
 if PUSH_TO_TALK:  # 자동 말 감지를 끄고 말 시작·끝을 직접 알림
     CONFIG["realtime_input_config"]["automatic_activity_detection"] = {"disabled": True}
 
-state = {
+state = { # 지금 하는 일을 기록해서 서로 겹치지 않게 함
     "mute_until": 0.0,
     "talking": False,
     "listening": False,
@@ -155,10 +155,10 @@ async def send_mic(session, loop):
                 continue
             if time.time() < state["mute_until"]:
                 continue  # 로봇이 말하는 동안에는 마이크 소리를 보내지 않음
-            await session.send_realtime_input(audio=types.Blob(data=chunk, mime_type="audio/pcm;rate=16000"))
+            await session.send_realtime_input(audio=types.Blob(data=chunk, mime_type="audio/pcm;rate=16000")) # 마이크 소리를 live로 보냄
 
 
-# 엔터를 누를 때마다 말하기 시작과 끝을 모델에 알림 (button 방식)
+# 엔터를 누르면 듣기를 시작하고, 한 번 더 누르면 종료함 (button 방식, .env VOICE_TURN=button일 때 사용)
 async def push_to_talk(session):
     while True:
         await asyncio.to_thread(input, "엔터를 누르면 말하기를 시작합니다.")
@@ -169,12 +169,12 @@ async def push_to_talk(session):
         await session.send_realtime_input(activity_end=types.ActivityEnd())
 
 
-# 엔터를 누르면 듣기를 시작함 (once 방식)
+# 엔터를 누르면 듣기를 시작함 + 자동으로 듣기를 종료함 (once 방식, 우리가 시연에서 사용하는 방식.)
 async def enter_to_listen():
     while True:
         await asyncio.to_thread(input, "엔터를 누르면 듣기를 시작합니다.")
         while state["notice_pending"] or state["talking"] or time.time() < state["mute_until"]:
-            await asyncio.sleep(0.2)  # 타이머 알림을 말하는 중이면 끝날 때까지 기다림
+            await asyncio.sleep(0.2)  # 타이머 알림을 말하는 중이면 끝날 때까지 기다림 (안 겹치게)
         state["listening"] = True
         state["listen_start"] = time.time()
         print("듣고 있습니다. 말씀하세요.")
@@ -184,7 +184,7 @@ async def enter_to_listen():
             await asyncio.sleep(0.2)  # 사진·강의자료 도구와 로봇의 답이 끝날 때까지 기다림
 
 
-# 감정 동작을 로봇에 실행시킴 (다른 동작이 끝난 뒤에 함)
+# 로봇에 감정 동작을 실행시킴 (다른 동작이 끝난 뒤에 함)
 async def do_express(name):
     state["emotion_wait"] = True  # 말하기 동작에게 감정 동작이 기다린다고 알림
     while state["moving"]:
@@ -202,7 +202,7 @@ async def do_express(name):
 
 # 사용자의 말에서 감정 키워드를 찾아 감정 이름을 돌려줌 (없으면 None)
 def find_keyword_emotion(text):
-    plain = text.replace(" ", "")
+    plain = text.replace(" ", "") # 띄어쓰기 제거
     for name, words in EMOTION_KEYWORDS:
         if any(word.replace(" ", "") in plain for word in words):
             return name
@@ -312,7 +312,7 @@ async def run_rag(session, call):
             "강의자료에 질문의 답이 없으면 '강의자료에는 없지만'으로 시작해서, 알고 있는 내용으로 두 문장 이내로 답해.\n\n"
             f"[강의자료]\n{context}\n\n[질문 또는 요청]\n{query}"
         )
-        result = await asyncio.to_thread(ask_llm, prompt)
+        result = await asyncio.to_thread(ask_llm, prompt) # 일반 Gemini
     except Exception as e:
         result = "강의자료를 찾지 못했어요."
         print(f"(강의자료 검색 실패: {str(e)[:80]})")
@@ -337,7 +337,6 @@ async def run_look(session, call):
     start = time.time()
     try:
         from vision.look import look_and_answer
-
         answer = await asyncio.to_thread(look_and_answer, question)
     except Exception as e:
         answer = "사진을 보지 못했어요."
@@ -366,12 +365,12 @@ async def send_notice(session, msg):
     state["notice_pending"] = False
 
 
-# 모델이 보내 주는 소리와 글자를 받아 재생하고 출력함
+# Live가 보내는 건 전부 여기로 들어오는 중심부
 async def receive(session):
     with sd.RawOutputStream(samplerate=OUT_RATE, channels=1, dtype="int16") as speaker:
         while True:
             async for response in session.receive():
-                if response.tool_call:
+                if response.tool_call: # 도구 주문
                     calls = response.tool_call.function_calls
                     if any(call.name != "play_emotion" for call in calls):
                         state["last_tool"] = time.time()  # 감정 외 도구가 불린 시각을 기록함
@@ -389,14 +388,14 @@ async def receive(session):
                             asyncio.create_task(run_light(session, call))
                         else:
                             asyncio.create_task(run_emotion(session, call))
-                content = response.server_content
+                content = response.server_content # 대답
                 if content is None:
                     continue
                 if content.interrupted:
                     print("(끼어들기)")
-                if content.input_transcription and content.input_transcription.text:
+                if content.input_transcription and content.input_transcription.text: # 내가 한 말
                     print("나:", content.input_transcription.text)
-                    state["heard"] += content.input_transcription.text
+                    state["heard"] += content.input_transcription.text # 조각조각 온 말을 이어 붙임
                     if not state["keyword_done"]:
                         name = find_keyword_emotion(state["heard"])
                         if name:
@@ -404,7 +403,7 @@ async def receive(session):
                             state["keyword_time"] = time.time()
                             asyncio.create_task(run_keyword_emotion(name))
                 if content.output_transcription and content.output_transcription.text and "<no speech>" not in content.output_transcription.text:
-                    if not state["talking"]:
+                    if not state["talking"]: # 로봇이 한 말
                         print("딥러닝메이트: ", end="")
                         state["talking"] = True
                         asyncio.create_task(run_talk())
@@ -419,7 +418,7 @@ async def receive(session):
                     for part in content.model_turn.parts:
                         if part.inline_data:
                             await asyncio.to_thread(speaker.write, part.inline_data.data)
-                            state["mute_until"] = time.time() + 1.0
+                            state["mute_until"] = time.time() + 1.0 # 에코 방지
                             if ENTER_ONCE:
                                 state["listening"] = False  # 답이 시작되면 듣기를 닫음
 
@@ -433,7 +432,7 @@ async def main():
         await asyncio.to_thread(build_index)  # 대화를 시작하기 전에 강의자료 검색기를 준비함
     except Exception as e:
         print(f"(강의자료 불러오기 실패: {str(e)[:80]})")
-    async with client.aio.live.connect(model=MODEL, config=CONFIG) as session:
+    async with client.aio.live.connect(model=MODEL, config=CONFIG) as session: # gemini-3.8-live 연결
         try:
             from rag_timer.tools.tool_timer import pomodoro_manager
 
@@ -450,11 +449,11 @@ async def main():
             print("엔터 한 번 방식으로 대화를 시작합니다. (종료: Ctrl+C)")
         else:
             print("대화를 시작합니다. 말씀하세요. (종료: Ctrl+C)")
-        tasks = [send_mic(session, loop), receive(session)]
+        tasks = [send_mic(session, loop), receive(session)] # 마이크 보내기, 대답 받기
         if PUSH_TO_TALK:
             tasks.append(push_to_talk(session))
         if ENTER_ONCE:
-            tasks.append(enter_to_listen())
+            tasks.append(enter_to_listen()) # 엔터로 받기
         await asyncio.gather(*tasks)
 
 
