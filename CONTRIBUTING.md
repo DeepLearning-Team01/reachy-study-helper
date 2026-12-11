@@ -32,8 +32,8 @@ git push -u origin feat/기능이름
 → GitHub에서 develop으로 PR → Squash and merge → Delete branch
 ```
 
-## 6. ⚠️ 절대 금지 (레포가 public이라 누구나 볼 수 있어요)
-- **API 키는 `.env` 파일에만.** 코드에 직접 쓰지 않기 (`api_key = "sk-..."` ❌)
+## 6. 절대 금지 (레포가 public이라 누구나 볼 수 있어요)
+- **API 키는 `.env` 파일에만.** 코드에 직접 쓰지 않기 (`api_key = "sk-..."`)
   - `.env`는 GitHub에 안 올라가요. `.env.example`을 복사해서 만들어요.
   - 실수로 올렸으면 바로 그 사이트에서 키를 삭제하고 단톡에 알리기
 - 강의자료 PDF, 모델 파일, 데이터셋, 녹음 파일 올리지 않기

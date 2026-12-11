@@ -1,9 +1,9 @@
 # look.py
 # [사진] look 도구가 부르는 함수. 사진을 찍어 질문과 함께 Gemini에 보내 답을 받음
 
-from google.genai import types  # 사진을 Gemini 형식으로 바꿀 때 씀
-from llm import ask_llm  # 팀 공용 Gemini 질문 함수 (503이면 알아서 다시 물어봄)
-from vision.camera import take_photo  # 웹캠으로 사진 찍는 함수
+from google.genai import types
+from llm import ask_llm
+from vision.camera import take_photo  # camera.py의 찍기 함수를 가져옴
 
 # 사진을 볼 때 지킬 규칙
 LOOK_RULE = (
@@ -12,11 +12,10 @@ LOOK_RULE = (
 )
 
 
-# 웹캠으로 사진 찍고, 그 사진을 보고 질문에 답하게 함
 def look_and_answer(question):
-    photo = take_photo()
-    image = types.Part.from_bytes(data=photo, mime_type="image/jpeg")  # 사진 데이터를 JPEG 형식으로 지정해 Gemini 입력으로 변환
-    return ask_llm(LOOK_RULE + question, image)
+    photo = take_photo() # 1. camera로 사진 찍기
+    image = types.Part.from_bytes(data=photo, mime_type="image/jpeg")  # 2. Gemini가 읽는 형식으로 포장
+    return ask_llm(LOOK_RULE + question, image) # 3. 질문이랑 같이 Gemini에 보내 답 받기
 
 
 # [단독 실행 테스트] 이 파일만 실행할 때 동작 확인
