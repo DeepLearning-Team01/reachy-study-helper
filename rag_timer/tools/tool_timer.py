@@ -61,7 +61,7 @@ class PomodoroManager:
                 if self.on_finish:
                     self.on_finish(msg)
                 else:
-                    print(f"\n⏰ [알림] {msg}")
+                    print(f"\n[알림] {msg}")
         except Exception as e:
             # 콜백(speak 등)에서 오류가 나더라도 프로그램 전체가 멈추지 않도록 방어
             print(f"\n[타이머 오류] 알림 실행 중 예외 발생: {e}")
