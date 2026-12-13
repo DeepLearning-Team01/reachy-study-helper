@@ -1,6 +1,6 @@
 """전등 켜기 (담당: 지학). USB 스탠드의 5V 선을 USB 릴레이(LCUS-1 같은 CH340 보드)로 끊고 이음.
 
-사용: from features.light import handle_light_command  (말 → 전등 켜기/끄기, 대화에 붙이는 용도)
+사용: from features.light import handle_light_command  (말 -> 전등 켜기/끄기, 대화에 붙이는 용도)
      from features.light import light_on, light_off     (직접 켜고 끄기)
 .env 에 LIGHT_PORT=COM5 (장치관리자 > 포트에서 확인). 비어 있으면 화면에 글자만 찍음 (부품 오기 전 개발/시연용).
 """
@@ -33,7 +33,7 @@ def light_off():
     _send(OFF_BYTES, "OFF")
 
 
-# ponytail: 낱말 맞추기(API 호출 없음 → 즉시, Gemini 503 걱정 없음). 말을 돌려서 하면 못 알아들음.
+# 낱말 맞추기(API 호출 없음 -> 즉시, Gemini 503 걱정 없음). 말을 돌려서 하면 못 알아들음.
 # 더 똑똑하게 하려면 parse_light_command 안을 ask_llm("on/off/none 중 하나만")으로 바꾸면 됨.
 LIGHT_WORDS = ("불", "전등", "조명", "스탠드", "램프", "라이트")
 ON_VERBS = ("켜", "켤")
@@ -43,7 +43,7 @@ OFF_PHRASES = ("눈부셔", "눈부시")
 
 
 def parse_light_command(text):
-    """사용자가 한 말 → "on" / "off" / None(전등과 상관없는 말)."""
+    """사용자가 한 말 -> "on" / "off" / None(전등과 상관없는 말)."""
     has_light = any(w in text for w in LIGHT_WORDS)
     if (has_light and any(v in text for v in OFF_VERBS)) or any(p in text for p in OFF_PHRASES):
         return "off"

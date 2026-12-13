@@ -359,7 +359,7 @@ async def send_notice(session, msg):
         or time.time() < state["mute_until"]
     ):
         await asyncio.sleep(0.2)
-    print(f"\n⏰ [알림] {msg}")
+    print(f"\n [알림] {msg}")
     text = f"[알림] {msg} 도구는 부르지 말고 말로만, 사용자에게 알려 주고, 집중이 끝났으면 5분 휴식을 시작할지, 휴식이 끝났으면 다시 집중할지 물어봐 줘. 두 문장 이내로 말해."
     await session.send_realtime_input(text=text)
     state["mute_until"] = time.time() + 3.0  # 알림을 받은 모델이 말을 시작할 때까지 잠깐 기다림

@@ -21,7 +21,7 @@ EMOTIONS = {
     # 고개를 숙이면서 안테나가 같이 천천히 축 처지고, 한 번 더 늘어짐
     "sad": [(0, 20, 0, -55, 55, 0, 1.5), (0, 22, 0, -65, 65, 0, 0.6),
             (0, 22, 0, -65, 65, 0, 1.0), NEUTRAL],
-    # 고개 숙이고 있다가 → 고개를 확 들면서 안테나도 번쩍
+    # 고개 숙이고 있다가 -> 고개를 확 들면서 안테나도 번쩍
     "surprised": [(0, 15, 0, -20, 20, 0, 0.6), (0, 15, 0, -20, 20, 0, 0.4),
                   (0, -12, 0, 70, -70, 0, 0.25), (0, -12, 0, 70, -70, 0, 0.8), NEUTRAL],
     "curious": [(18, -5, 0, 30, 0, 0, 0.5), (18, -5, 0, 30, 0, 0, 0.8), NEUTRAL],  # 고개 갸우뚱
@@ -37,7 +37,7 @@ EMOTIONS = {
 }
 
 
-# 우리 감정 이름 → 공식 라이브러리(pollen-robotics/reachy-mini-emotions-library) 동작 이름.
+# 우리 감정 이름 -> 공식 라이브러리(pollen-robotics/reachy-mini-emotions-library) 동작 이름.
 # 대화 중에 쓰려고 짧은 것(2~6초)만 골랐음. 바꾸고 싶으면 lib.list_moves()로 이름 확인.
 LIBRARY = {
     "happy": "cheerful1", "sad": "downcast1", "surprised": "surprised1", "curious": "inquiring3",
@@ -78,7 +78,7 @@ def express(emotion, robot=None, sound=False):
 
 
 def pick_emotion(text):
-    """대화 내용 → 감정 이름 (Gemini가 고름). 실패하면 neutral."""
+    """대화 내용 -> 감정 이름 (Gemini가 고름). 실패하면 neutral."""
     # few-shot: 예시를 같이 보여 주면 비슷한 감정(curious/thinking 등)을 덜 헷갈림
     prompt = (f"로봇이 사용자의 말에 어떤 감정으로 반응할지 목록에서 정확히 한 단어만 골라 답해. 목록: {', '.join(EMOTIONS)}\n\n"
               "말: 맞아! 잘했어\n감정: happy\n"

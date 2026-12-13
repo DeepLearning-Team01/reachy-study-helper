@@ -13,9 +13,9 @@
 ## 3. PR
 - 제목: 커밋 메시지와 같은 형식 `타입: 한글로 한 일` (PR 만들 때 제목 칸만 이렇게 써 주세요)
 - 머지할 때는 PR 제목이 자동으로 커밋 메시지가 되니까 고칠 것 없이 Confirm만 누르면 돼요.
-- develop으로 PR → 본인이 **Squash and merge** → **Delete branch**
+- develop으로 PR -> 본인이 **Squash and merge** → **Delete branch**
   - 리뷰 없이 본인이 머지해도 PR을 거치는 이유: 다른 팀원 코드와 충돌하면 머지 전에 PR 화면에서 미리 알려 줘요. 바로 push하면 develop이 깨진 뒤에야 알게 돼요.
-- develop → main은 시연/제출 때만, 팀원 1명 승인 후 **Create a merge commit** (최종 결정: 정민준)
+- develop -> main은 시연/제출 때만, 팀원 1명 승인 후 **Create a merge commit** (최종 결정: 정민준)
 
 ## 4. 할 일 관리
 - 회의, 일정, 할 일(누가 뭘 하는지)은 모두 노션에서 관리해요. GitHub 이슈는 안 써요.
@@ -29,7 +29,7 @@ git checkout -b feat/기능이름
 git add .
 git commit -m "feat: 한 일"
 git push -u origin feat/기능이름
-→ GitHub에서 develop으로 PR → Squash and merge → Delete branch
+-> GitHub에서 develop으로 PR → Squash and merge → Delete branch
 ```
 
 ## 6. ⚠️ 절대 금지 (레포가 public이라 누구나 볼 수 있어요)
